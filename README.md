@@ -2,6 +2,8 @@
 
 Un terminal de marchés en une seule page, piloté au clavier : 40 actifs, courbe des taux US, tableau de bord macro, corrélations et pricer d'options Black-Scholes. Tout tient dans un fichier HTML sans aucune dépendance, avec des graphiques SVG dessinés à la main, et les données sont réelles (Yahoo Finance et FRED).
 
+**[Ouvrir le terminal en ligne](https://ezechielvosgien86-afk.github.io/sextant-terminal/)**
+
 ![Fiche du S&P 500 dans Sextant](captures/apercu.png)
 
 ## Lancer le terminal
