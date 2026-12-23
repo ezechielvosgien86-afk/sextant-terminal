@@ -72,7 +72,7 @@ La clé reste dans le navigateur : jusqu'à la fermeture de l'onglet, ou plus lo
 | Claude Opus 5.6, par défaut | 4 $ | 20 $ |
 | Claude Sonnet 5.6 | 2 $ | 10 $ |
 
-Tarifs relevés le 22 décembre 2026 sur la [page officielle](https://platform.claude.com/docs/en/about-claude/pricing). Ordre de grandeur avec Claude Opus 5.6 : **2 à 7 centimes de dollar par question**. C'est une estimation, pas une mesure. Elle suppose 4 000 à 6 000 tokens pour les consignes, le relevé et la description des calculs, un ou deux calculs par question, et 700 à 2 000 tokens écrits, réflexion comprise. Le coût calculé sur les tokens réellement consommés s'affiche sous chaque réponse.
+Tarifs relevés le 22 décembre 2026 sur la [page officielle](https://platform.claude.com/docs/en/about-claude/pricing). Ordre de grandeur avec Claude Opus 5.6 : **2 à 8 centimes de dollar par question**, soit 60 à 210 questions pour 5 $. C'est une estimation, pas une mesure. Elle suppose 4 000 à 6 000 tokens pour les consignes, le relevé et la description des calculs, un ou deux calculs par question, et 700 à 2 000 tokens écrits, réflexion comprise. La première question coûte le plus : les suivantes, posées dans les cinq minutes, relisent les consignes à tarif réduit. Le coût calculé sur les tokens réellement consommés s'affiche sous chaque réponse.
 
 ### À savoir
 
