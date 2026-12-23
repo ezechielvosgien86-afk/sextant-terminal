@@ -285,7 +285,7 @@ input[type=range]{flex:1;accent-color:var(--acc);height:30px}
       <button class="ib" id="iax" type="button" aria-label="Fermer l’assistant" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <section class="ia-set" id="iag" hidden><label for="iam">Modèle</label><select id="iam"></select><p class="note" id="iap"></p><div class="bar"><button class="tg" id="iak" type="button">Oublier la clé</button><span class="note" id="iaw"></span></div></section>
     <div class="ia-l" id="ial" tabindex="0" role="log" aria-live="off" aria-label="Conversation"></div>
-    <div class="ia-f" id="iaf" hidden><div><textarea id="iaq" rows="1" aria-label="Ta question" placeholder="Pose ta question" autocomplete="off"></textarea><button class="ia-go" id="iago" type="button">Envoyer</button></div><p class="note">L’assistant peut se tromper : vérifie les chiffres qui comptent. Pas un conseil en investissement.</p></div>
+    <div class="ia-f" id="iaf" hidden><div><textarea id="iaq" rows="1" aria-label="Ta question" placeholder="Pose ta question" autocomplete="off"></textarea><button class="ia-go" id="iago" type="button">Envoyer</button></div><p class="note">L’assistant peut se tromper&#8239;: vérifie les chiffres qui comptent. Pas un conseil en investissement.</p></div>
     <p class="vh" id="iav" role="status"></p>
   </aside>
 </div>
@@ -775,22 +775,25 @@ ${releve()}`}
 
 function ecran(){const i=I(S.cur),n=`${i.id} (${i.name})`,o=S.opt,x={ap:()=>`fiche de ${n}, période ${S.range}`,gr:()=>`graphique de ${n}, période ${S.range}`,comp:()=>`comparaison en base 100 de ${S.comp.join(', ')}, période ${S.range}`,courbe:()=>'courbe des taux US',macro:()=>`macro, indicateur « ${MAC.find(m=>m[0]===S.mac)?.[1]} »`,corr:()=>`corrélations entre classes d’actifs, période ${S.corrWin}, paire ${S.pair.join(' et ')}`,
   opt:()=>`pricer d’options sur ${n} : ${o.type}, S=${o.S}, K=${o.K}, ${o.days} jours, volatilité ${o.sig} %, taux ${o.r} %, dividende ${o.q} %`,perf:()=>'tableau des performances de tous les actifs',aide:()=>'aide du terminal'}[S.view];return`[Écran affiché : ${x()}]`}
-function idees(){const i=I(S.cur),n=i.name;return({ap:[`Que retenir de ${n} sur un an ?`,`${n} est-il plus risqué que son indice de référence ?`,`Combien vaut un call à 3 mois sur ${n} ?`],gr:[`Que disent les moyennes mobiles et le RSI de ${n} ?`,`Quelles ont été les plus fortes baisses de ${n} depuis 3 ans ?`,'À quoi servent les bandes de Bollinger ?'],
+// Le nom vient en tête : « de S&P 500 » ou « de Or » seraient fautifs, et tous les noms ne prennent pas le même article.
+function idees(){const i=I(S.cur),n=i.name,baisses=`${n} : quelles ont été les plus fortes baisses depuis 3 ans ?`;return({ap:[`${n} : que retenir sur un an ?`,bench(i)===i.id?baisses:`${n} : plus risqué que son indice de référence ?`,`${n} : combien vaut un call à 3 mois ?`],gr:[`${n} : que disent les moyennes mobiles et le RSI ?`,baisses,'À quoi servent les bandes de Bollinger ?'],
   comp:['Lequel a le meilleur rapport rendement-risque ?','Que donnerait un portefeuille à parts égales de ces actifs ?','Ces actifs se diversifient-ils vraiment ?'],courbe:['Que dit la courbe des taux en ce moment ?','Comment la courbe a-t-elle bougé depuis un an ?','Pourquoi une courbe inversée inquiète-t-elle les marchés ?'],
   macro:['Résume la situation macro aux États-Unis et en zone euro.','La Fed a-t-elle de la marge pour baisser ses taux ?','Que signifie le spread high yield actuel ?'],corr:['Quels actifs diversifient le mieux le S&P 500 ?','La corrélation entre actions et taux a-t-elle changé ?','Comment lire une matrice de corrélation ?'],
-  opt:[`Explique les grecques de cette option sur ${n}.`,'Que se passe-t-il si la volatilité double ?','Quelle est l’intuition derrière d1 et d2 ?'],perf:['Quels actifs dominent depuis janvier, et avec quel risque ?','Compare les actions américaines et européennes sur un an.','Quel actif a le meilleur Sharpe sur un an ?']})[S.view]||['Que peux-tu faire ?','Résume les marchés en cinq lignes.','Explique le ratio de Sharpe avec un exemple.']}
+  opt:['Explique les grecques de cette option.','Que se passe-t-il si la volatilité double ?','Quelle est l’intuition derrière d1 et d2 ?'],perf:['Quels actifs dominent depuis janvier, et avec quel risque ?','Compare les actions américaines et européennes sur un an.','Quel actif a le meilleur Sharpe sur un an ?']})[S.view]||['Que peux-tu faire ?','Résume les marchés en cinq lignes.','Explique le ratio de Sharpe avec un exemple.']}
 
 /* ---------- assistant : Markdown → éléments de la page ----------
    Le texte du modèle n'est jamais interprété comme du HTML : tout passe par textContent. */
-const el=(t,c='',x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+// Espaces insécables : « : », « ? », « % » ou une unité ne passent jamais seuls à la ligne. Le code et le texte copié n'y touchent pas.
+const fine=s=>String(s).replace(/(?<=\S) (?=[?!;:»%€$](?![^\s.,;:)»]))|(?<=«) |(?<=\d) (?=\d{3}(?!\d)|(?:pb|pts?|Md|M|k|ans?|mois|jours?)(?![\p{L}\p{N}]))/gu,'\u202f');
+const el=(t,c='',x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=t==='code'?x:fine(x);return e};
 const btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
 const lancer=c=>{exec(parseCmd(c));msg('› '+c);if(innerWidth<900)fermerIA()};
 const estCmd=c=>c===c.toUpperCase()&&isCmd(parseCmd(c));
 const INL=/(`+)([^\n]+?)\1(?!`)|\*\*(?=\S)([^\n]+?)\*\*|(?<![\p{L}\p{N})*])\*(?![\s*])([^*\n]+?)(?<!\s)\*(?![\p{L}\p{N}(])|(?<![\p{L}\p{N}_])_(?![\s_])([^_\n]+?)(?<!\s)_(?![\p{L}\p{N}_])|\[([^\]\n]+)\]\(([^)\s]+)\)|\\([\\`*_[\]()#+.!|>~-])/gu;
-function inl(e,s){let k=0;for(const m of s.matchAll(INL)){if(m.index>k)e.append(s.slice(k,m.index));k=m.index+m[0].length;
+function inl(e,s){let k=0;for(const m of s.matchAll(INL)){if(m.index>k)e.append(fine(s.slice(k,m.index)));k=m.index+m[0].length;
     if(m[2]!=null){const c=m[2].trim();e.append(estCmd(c)?btn('cmdb',c,()=>lancer(c)):el('code','',c))}
     else if(m[3]!=null)e.append(inl(el('strong'),m[3]));else if(m[4]??m[5])e.append(inl(el('em'),m[4]??m[5]));else if(m[6]!=null)e.append(`${m[6]} (${m[7]})`);else e.append(m[8])}
-  if(k<s.length)e.append(s.slice(k));return e}
+  if(k<s.length)e.append(fine(s.slice(k)));return e}
 const LI=/^(\s*)([-*+•]|\d{1,3}[.)])\s+(.*)$/,SEP=/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/,cases=l=>l.trim().replace(/^\||(?<!\\)\|$/g,'').split(/(?<!\\)\|/).map(x=>x.trim());
 const NUM=/^[^\p{L}]*\d[^\p{L}]*(pb|pts?|Md|[kMj])?$/u;
 function liste(L){const it=[];for(const l of L){const m=l.match(LI);if(m)it.push({d:m[1].replace(/\t/g,'    ').length,o:/\d/.test(m[2]),n:parseInt(m[2]),x:m[3]});else if(l.trim())it.at(-1).x+=' '+l.trim()}
@@ -904,17 +907,17 @@ function fildepage(){const l=$('#ial');l.replaceChildren();$('#iaf').hidden=!rea
   if(!A.msgs.length){const h=el('div','ia-hello'),s=el('div','ia-sug');h.append(el('p','','Pose une question sur les marchés du terminal. Claude lit les données, lance les calculs et ouvre les écrans.'+(A.compte?' Les réponses utilisent ton compte Claude.':'')),s);for(const q of idees())s.append(btn('',q,()=>ask(q)));l.append(h);return}
   for(const m of A.msgs){const e=el('div','ia-bot');e.append(el('ul','ia-steps'),el('div','ia-txt'),el('div'));VUE.set(m,e);l.append(el('div','ia-user',m.q),e);peindre(m)}
   defiler()}
-function formulaire(){const s=el('section','ia-k');s.innerHTML=`<p>Pose des questions sur les marchés du terminal : Claude, l’IA d’Anthropic, lit les données, lance les calculs et ouvre les écrans.</p>
+function formulaire(){const s=el('section','ia-k');s.innerHTML=fine(`<p>Pose des questions sur les marchés du terminal : Claude, l’IA d’Anthropic, lit les données, lance les calculs et ouvre les écrans.</p>
   <p>Sur ce site, il faut ta propre clé API Anthropic. Elle est payante, à l’usage, et indépendante d’un abonnement claude.ai :</p>
   <ol><li>Crée une clé sur <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer">platform.claude.com</a>.</li><li>Ajoute du crédit au compte (5 $ minimum).</li><li>Colle la clé ici.</li></ol>
   <form novalidate><label for="iakey">Clé API Anthropic</label><input id="iakey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"><p class="ia-err" role="alert" hidden></p>
   <label class="ck"><input type="checkbox" id="iamem">Mémoriser sur cet appareil</label><button class="ia-go">Connecter</button></form>
-  <p class="note">La clé reste dans ce navigateur et ne part que vers api.anthropic.com. Sans « Mémoriser », elle disparaît à la fermeture de l’onglet. Ne la mémorise pas sur un appareil partagé.</p>`;
+  <p class="note">La clé reste dans ce navigateur et ne part que vers api.anthropic.com. Sans « Mémoriser », elle disparaît à la fermeture de l’onglet. Ne la mémorise pas sur un appareil partagé.</p>`);
   if(A.suivante)s.append(el('p','note',`Ta question « ${A.suivante} » partira dès que la clé est enregistrée.`));
-  $('form',s).onsubmit=e=>{e.preventDefault();const c=$('#iakey',s).value.trim(),err=$('.ia-err',s);if(!/^sk-ant-[\w-]{12,}$/.test(c)){err.textContent='Ce n’est pas une clé API Anthropic : elle commence par sk-ant- et ne contient pas d’espace.';err.hidden=false;$('#iakey',s).focus();return}
+  $('form',s).onsubmit=e=>{e.preventDefault();const c=$('#iakey',s).value.trim(),err=$('.ia-err',s);if(!/^sk-ant-[\w-]{12,}$/.test(c)){err.textContent=fine('Ce n’est pas une clé API Anthropic : elle commence par sk-ant- et ne contient pas d’espace.');err.hidden=false;$('#iakey',s).focus();return}
     A.cle=c;const garde=$('#iamem',s).checked;mem('localStorage','sextant-key',garde?c:null);mem('sessionStorage','sextant-key',garde?null:c);fildepage();const q=A.suivante;A.suivante='';if(q)poser(q);else viser()};return s}
 function reglages(v){const g=$('#iag'),o=v??g.hidden;g.hidden=!o;$('#ias').setAttribute('aria-expanded',o);if(!o)return;$('#iam').value=A.modele;const p=MODELES[A.modele].p;
-  $('#iap').textContent=`Tarif Anthropic : ${fv(p[0])} $ par million de tokens lus, ${fv(p[3])} $ par million écrits. Le coût s’affiche sous chaque réponse.`;$('#iaw').textContent=mem('localStorage','sextant-key')?'Mémorisée sur cet appareil.':'Gardée jusqu’à la fermeture de l’onglet.'}
+  $('#iap').textContent=fine(`Tarif Anthropic : ${fv(p[0])} $ par million de tokens lus, ${fv(p[3])} $ par million écrits. Le coût s’affiche sous chaque réponse.`);$('#iaw').textContent=mem('localStorage','sextant-key')?'Mémorisée sur cet appareil.':'Gardée jusqu’à la fermeture de l’onglet.'}
 function openIA(){const p=$('#ia');if(p.hidden){p.hidden=false;$('.main').classList.add('ia-on');$('#iab').setAttribute('aria-expanded','true');A.open=true;garder();fildepage()}viser()}
 const viser=()=>{if(innerWidth>=900&&ready())$('#iaq').focus({preventScroll:true})};   // pas sur téléphone : le clavier cacherait les questions proposées
 function fermerIA(){$('#ia').hidden=true;$('.main').classList.remove('ia-on');$('#iab').setAttribute('aria-expanded','false');A.open=false;garder()}

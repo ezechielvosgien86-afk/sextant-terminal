@@ -221,7 +221,7 @@ describe('ligne de commande', () => {
     await commande(p, 'ia Pourquoi l’Or monte ?');
     await reponses(p).getByText('Bien reçu.').waitFor();
     assert.match(api.journal[0].corps.messages[0].content, /Pourquoi l’Or monte \?$/);
-    assert.equal(await p.textContent('.ia-user'), 'Pourquoi l’Or monte ?');
+    assert.equal(net(await p.textContent('.ia-user')), 'Pourquoi l’Or monte ?');
   });
 });
 
@@ -272,7 +272,15 @@ describe('panneau', () => {
     const attendu = await q.first().textContent();
     await q.first().click();
     await reponses(p).getByText('Vu.').waitFor();
-    assert.ok(api.journal[0].corps.messages[0].content.endsWith(attendu));
+    assert.ok(api.journal[0].corps.messages[0].content.endsWith(net(attendu)));
+  });
+
+  test('les questions proposées conviennent à l’actif affiché', async () => {
+    const p = await pret({ hash: '#spx' });
+    const textes = async () => (await panneau(p).locator('.ia-sug button').allTextContents()).join(' ');
+    assert.doesNotMatch(await textes(), /indice de référence/, 'le S&P 500 est sa propre référence');
+    for (const c of ['sx5e', 'dax', 'nvda']) { await commande(p, c); assert.match(await textes(), /indice de référence/, c); }
+    for (const c of ['spx', 'or', 'spx gr', 'or gr', 'opt or']) { await commande(p, c); assert.doesNotMatch(await textes(), /(^| )(de|sur|que) (S&P 500|Or)( |$)/, `article manquant avec ${c}`); }
   });
 
   test('sur un grand écran, le panneau se place à côté de l’écran sans le recouvrir', async () => {
@@ -460,7 +468,7 @@ describe('réponse', () => {
     api.suite.push(flux([texte('## Synthèse\n\nHausse de **12,3 %** *nette*.\n\n- un\n- deux\n  - deux bis\n\n1. premier\n2. second\n\n| Actif | Perf |\n|---|---:|\n| NVDA | +5 % |\n| AAPL | −2 % |\n\nFin.')]));
     await demander(p, 'Synthèse');
     const r = await reponses(p).locator('.ia-txt').evaluate(e => ({ h: e.querySelector('h3')?.textContent, b: e.querySelector('strong')?.textContent, i: e.querySelector('em')?.textContent, ul: e.querySelectorAll('ul').length, bis: e.querySelector('ul ul li')?.textContent, ol: e.querySelectorAll('ol li').length, th: [...e.querySelectorAll('th')].map(x => x.textContent), td: [...e.querySelectorAll('td')].map(x => x.textContent), brut: /[*#|]/.test(e.textContent) }));
-    assert.deepEqual(r, { h: 'Synthèse', b: '12,3 %', i: 'nette', ul: 2, bis: 'deux bis', ol: 2, th: ['Actif', 'Perf'], td: ['NVDA', '+5 %', 'AAPL', '−2 %'], brut: false });
+    assert.deepEqual(r, { h: 'Synthèse', b: '12,3\u202f%', i: 'nette', ul: 2, bis: 'deux bis', ol: 2, th: ['Actif', 'Perf'], td: ['NVDA', '+5\u202f%', 'AAPL', '−2\u202f%'], brut: false });
   });
 
   test('les étoiles d’une formule ne deviennent pas de l’italique', async () => {
@@ -468,7 +476,15 @@ describe('réponse', () => {
     const formule = 'C = S*N(d1) - K*e^(-rT)*N(d2), avec 2 * 3 * 4 = 24. Rendement*, risque* : hors dividendes.';
     api.suite.push(flux([texte(formule)]));
     await demander(p, 'Formule');
-    assert.equal(await reponses(p).locator('.ia-txt').textContent(), formule);
+    assert.equal(net(await reponses(p).locator('.ia-txt').textContent()), formule);
+  });
+
+  test('la ponctuation et les unités ne passent jamais seules à la ligne', async () => {
+    const p = await pret();
+    api.suite.push(flux([texte('Hausse de 12,3 % : **forte ?** Oui ; « très » forte, 1 234,5 points et 25 pb en 3 ans, soit 5 $. `a ? b : c`')]));
+    await demander(p, 'Pourquoi ?');
+    assert.equal(await reponses(p).locator('.ia-txt').textContent(), 'Hausse de 12,3\u202f%\u202f: forte\u202f? Oui\u202f; «\u202ftrès\u202f» forte, 1\u202f234,5 points et 25\u202fpb en 3\u202fans, soit 5\u202f$. a ? b : c');
+    assert.equal(await panneau(p).locator('.ia-user').textContent(), 'Pourquoi\u202f?');
   });
 
   test('pendant l’écriture, le gras et le code pas encore fermés n’affichent pas leurs signes', async () => {
