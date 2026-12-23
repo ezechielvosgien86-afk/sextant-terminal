@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terminal Sextant</title>
-<meta name="claude:search" content="Terminal de marchés financiers sur fond sombre, piloté par une ligne de commande : fiche d’un actif, graphiques en bougies avec moyennes mobiles, Bollinger et RSI, comparaison base 100, courbe des taux US, tableau macro, matrice de corrélations et pricer d’options Black-Scholes avec grecques. Couvre indices, actions US et européennes, changes, matières premières et crypto sur cinq ans de clôtures quotidiennes. Ressemble à un terminal financier de type Bloomberg ou à une station de trading.">
+<meta name="claude:search" content="Terminal de marchés financiers sur fond sombre, piloté par une ligne de commande, avec un assistant IA (Claude) qui répond en français et calcule sur les données : fiche d’un actif, graphiques en bougies avec moyennes mobiles, Bollinger et RSI, comparaison base 100, courbe des taux US, tableau macro, matrice de corrélations et pricer d’options Black-Scholes avec grecques. Indices, actions US et européennes, changes, matières premières et crypto sur cinq ans. Ressemble à un terminal financier de type Bloomberg.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -14,7 +14,8 @@
    PICTURE the active screen drawn large: price chart, candles, yield curve, correlation heatmap or option value curve
    COLOUR ink-black ground, bone text, periwinkle accent for what is selected; green and red only for up and down
    TYPE IBM Plex Sans for words, IBM Plex Mono for figures and the command line
-   LAYOUT laptop: command bar, functions, list left and screen right, each scrolling; phone: command, functions, screen, then the list */
+   LAYOUT laptop: command bar, functions, list left and screen right, each scrolling; phone: command, functions, screen, then the list
+          the assistant docks to the right of the screen on a laptop, slides over it on a tablet, fills the phone */
 :root{color-scheme:dark;--bg:#0b0e13;--pan:#10141b;--pan2:#171c26;--line:#232a36;--grid:#1a2029;--ink:#e8e6df;--mute:#9aa1b2;--faint:#6b7385;--acc:#7c8cff;--up:#3ecf8e;--dn:#ff6b6b;--s1:#7c8cff;--s2:#e76624;--s3:#16a6ba;--s4:#d28e05;--s5:#e24d8b;--pos:#338ced;--neg:#e76624;--mid:#262c38;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -78,6 +79,7 @@ h2{margin:0 0 10px;font-size:15px;font-weight:600}
 .px{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .px b{font:500 clamp(28px,3.2vw,38px)/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
 .px span{font:15px var(--mono);white-space:nowrap}
+@media(max-width:600px){.px{align-items:flex-start}}
 .find{margin:0 0 14px;font-size:16px;max-width:76ch}
 .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex:none}
@@ -186,6 +188,82 @@ input[type=range]{flex:1;accent-color:var(--acc);height:30px}
 .ids button b{font:500 14px var(--mono);color:var(--ink);min-width:64px}
 .ids button:hover{background:var(--pan2)}
 .load{color:var(--mute);font-size:16px;padding:40px 0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cmd input.ask{text-transform:none}
+.iab{flex:none;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:none;font:500 14px var(--sans)}
+.iab:hover{background:var(--pan2)}
+.iab:disabled{color:var(--faint);cursor:default}
+.iab[aria-expanded=true]{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 22%,var(--pan))}
+.ia{display:flex;flex-direction:column;overflow:hidden;background:var(--pan);border-left:1px solid var(--line)}
+.ia [hidden],.ia[hidden]{display:none}
+.ia-h{display:flex;align-items:center;gap:2px;padding:9px 8px 9px 16px;border-bottom:1px solid var(--line)}
+.ia-h div{flex:1}
+.ia-h h2{margin:0;font-size:16px}
+.ia-h p{margin:0;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:var(--mute)}
+.ib[aria-expanded=true]{color:var(--ink);background:var(--pan2)}
+@media(hover:hover){.ib:hover{color:var(--ink);background:var(--pan2)}}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ia-set{padding:14px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.ia-set .bar{margin:12px 0 0}
+.ia select{width:100%;height:40px;padding:0 8px;font:15px var(--sans);background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.ia-l{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:16px}
+.ia-l:focus-visible{outline-offset:-2px}
+.ia-user{align-self:flex-end;max-width:90%;padding:8px 12px;border-radius:10px;background:var(--pan2);white-space:pre-wrap;overflow-wrap:anywhere}
+.ia-bot,.ia-txt{overflow-wrap:anywhere}
+.ia-txt>*{margin:0 0 10px}
+.ia-txt h3{margin:16px 0 6px;font-size:15px;font-weight:600}
+.ia-txt>h3:first-child{margin-top:0}
+.ia-txt ul,.ia-txt ol{padding-left:20px}
+.ia-txt li{margin:3px 0}
+.ia-txt li>ul,.ia-txt li>ol{margin:3px 0}
+.ia-txt hr{border:0;border-top:1px solid var(--line)}
+.ia-txt code,.ia-txt pre{font:14px var(--mono)}
+.ia-txt pre{overflow-x:auto;padding:10px 12px;border-radius:6px;background:var(--bg)}
+.ia-txt blockquote{color:var(--mute);margin-left:14px}
+.ia-txt td,.ia-txt th{padding:6px 7px}
+.ia-txt th{white-space:normal}
+.cmdb{display:inline;padding:1px 7px 2px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:4px;background:color-mix(in srgb,var(--acc) 12%,transparent);font:500 14px var(--mono);text-align:left}
+.cmdb:hover{background:color-mix(in srgb,var(--acc) 28%,transparent)}
+.ia-steps{display:grid;gap:4px;margin:0 0 10px;padding:0;list-style:none;color:var(--mute);font-size:13px}
+.ia-step{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.ia-step::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--acc);transform:translateY(-1px)}
+.ia-step .cmdb{font-size:13px}
+.ia-wait{display:flex;align-items:center;gap:8px;margin:0;color:var(--mute)}
+.ia-wait::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);animation:puls 1.1s ease-in-out infinite alternate}
+@keyframes puls{from{opacity:.25}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ia-wait::before{animation:none}}
+.ia-ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}
+.ia-ft button{height:32px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--mute);font-size:13px}
+.ia-ft button:hover{color:var(--ink);background:var(--pan2)}
+.ia-cost{color:var(--mute);font-size:13px}
+.ia-err{margin:8px 0 0;color:var(--dn);font-size:14px}
+.ia-hello p{margin:0 0 12px;color:var(--mute)}
+.ia-sug{display:grid;gap:8px}
+.ia-sug button{min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:none;text-align:left}
+.ia-sug button:hover{background:var(--pan2);border-color:var(--faint)}
+.ia-k p,.ia-k ol{margin:0 0 12px}
+.ia-k ol{padding-left:20px}
+.ia-k li{margin:4px 0}
+.ia-k a{color:var(--acc)}
+.ia-k input[type=password]{width:100%;height:44px;padding:0 10px;font:16px var(--mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.ia-k label:not(.ck){display:block;margin-bottom:6px}
+.ia-k .note{margin-top:14px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}
+.ck input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+.ia-f{padding:10px 12px 12px;border-top:1px solid var(--line)}
+.ia-f>div{display:flex;align-items:flex-end;gap:8px}
+.ia-f textarea{flex:1;height:44px;max-height:168px;padding:10px 12px;font:16px/22px var(--sans);resize:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;outline:none}
+.ia-f textarea:focus{border-color:var(--acc)}
+.ia-f textarea::placeholder{color:var(--faint)}
+.ia-go{flex:none;height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--acc);color:var(--bg);font-weight:600;font-size:14px}
+.ia-go:hover{background:color-mix(in srgb,var(--acc) 85%,var(--ink))}
+.ia-go.on{background:var(--pan2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+@media(min-width:900px){.main.ia-on{grid-template-columns:minmax(0,1fr) 384px}}
+@media(min-width:900px) and (max-width:1199px){.main.ia-on .list{display:none}}
+@media(min-width:1200px){.main.ia-on{grid-template-columns:272px minmax(0,1fr) 384px}}
+@media(max-width:899px){.ia{position:fixed;z-index:40;inset:0 0 0 auto;width:min(440px,100%);box-shadow:-16px 0 40px rgba(0,0,0,.5)}}
+@media(max-width:599px){.ia{width:100%;border-left:0;box-shadow:none}.iab{padding:0 10px}.top{gap:10px}}
 </style>
 </head>
 <body>
@@ -194,16 +272,29 @@ input[type=range]{flex:1;accent-color:var(--acc);height:30px}
   <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 25.4A22.8 22.8 0 0 0 26.5 25.4" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round"/><path d="M16 5L5.5 25.4M16 5l5.9 22" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="5" r="2.8" fill="var(--acc)"/></svg><span>Sextant</span></div>
   <div class="cmd"><b aria-hidden="true">›</b><input id="cmd" type="text" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" aria-label="Ligne de commande" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Commande : AAPL GR 6M, COURBE, OPT TSLA…"><div class="sug" id="sug" role="listbox" hidden></div></div>
   <div class="asof" id="asof">Chargement…</div>
+  <button class="iab" id="iab" type="button" aria-expanded="false" aria-controls="ia" disabled>Assistant</button>
 </header>
 <nav class="tabs" id="tabs" aria-label="Fonctions"></nav>
 <div class="main">
   <main class="view" id="view"><p class="load">Chargement des données de marché… <b id="prog">0 Mo</b></p></main>
   <aside class="list" id="list" aria-label="Liste des actifs"></aside>
+  <aside class="ia" id="ia" aria-label="Assistant" hidden>
+    <header class="ia-h"><div><h2>Assistant</h2><p id="iac"></p></div>
+      <button class="ib" id="ian" type="button" aria-label="Nouvelle conversation" title="Nouvelle conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib" id="ias" type="button" aria-label="Réglages" title="Réglages" aria-expanded="false" aria-controls="iag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
+      <button class="ib" id="iax" type="button" aria-label="Fermer l’assistant" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <section class="ia-set" id="iag" hidden><label for="iam">Modèle</label><select id="iam"></select><p class="note" id="iap"></p><div class="bar"><button class="tg" id="iak" type="button">Oublier la clé</button><span class="note" id="iaw"></span></div></section>
+    <div class="ia-l" id="ial" tabindex="0" role="log" aria-live="off" aria-label="Conversation"></div>
+    <div class="ia-f" id="iaf" hidden><div><textarea id="iaq" rows="1" aria-label="Ta question" placeholder="Pose ta question" autocomplete="off"></textarea><button class="ia-go" id="iago" type="button">Envoyer</button></div><p class="note">L’assistant peut se tromper : vérifie les chiffres qui comptent. Pas un conseil en investissement.</p></div>
+    <p class="vh" id="iav" role="status"></p>
+  </aside>
 </div>
 <footer class="status"><span id="msg">Tape AIDE pour voir les commandes.</span><span id="src">Sources : Yahoo Finance (cours) · FRED (taux et macro)</span></footer>
 </div>
 <script>
 {
+/* Hors de claude.ai, le navigateur n'autorise que ce site, les polices et l'API d'Anthropic : une clé API ne peut pas partir ailleurs. */
+if(!window.claude){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.anthropic.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";document.head.append(m)}
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const NF={},nf=d=>NF[d]||(NF[d]=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}));
@@ -264,8 +355,8 @@ function align(a,b,st){const T=[],A=[],B=[];let x=0,y=0;while(x<a.t.length&&y<b.
   const f=(o,v,p)=>o.kind==='yld'?(v-p)*100:Math.log(v/p),k0=Math.max(0,aob(T,st)),t=[],ra=[],rb=[];for(let k=k0+1;k<T.length;k++){t.push(T[k]);ra.push(f(a,A[k],A[k-1]));rb.push(f(b,B[k],B[k-1]))}return{t,ra,rb}}
 function cstats(x,y){const n=x.length;if(n<10)return null;const mx=mean(x),my=mean(y);let sxy=0,sxx=0,syy=0;for(let k=0;k<n;k++){const a=x[k]-mx,b=y[k]-my;sxy+=a*b;sxx+=a*a;syy+=b*b}return{r:sxy/Math.sqrt(sxx*syy),beta:sxy/syy,n}}
 const bench=i=>i.group==='Actions Europe'||['CAC','DAX','FTSE'].includes(i.id)?'SX5E':'SPX';
-const fAvg=(f,st)=>{let s=0,k=0;for(let j=0;j<f.t.length;j++)if(f.t[j]>st){s+=f.v[j];k++}return k?s/k:null};
-function sharpe(i,st){const eq=i.group.startsWith('Actions')||(i.group==='Indices'&&i.id!=='VIX'),f=i.ccy==='USD'?S.F.DGS3MO:i.ccy==='EUR'?S.F.ECBDFR:null;if(!eq||!f)return null;const r=rets(i,st,false),rf=fAvg(f,st)/100;return{v:(mean(r)*i.ppy-rf)/(sdev(r)*Math.sqrt(i.ppy)),rf}}
+const fAvg=(f,st,en)=>{let s=0,k=0;for(let j=0;j<f.t.length;j++)if(f.t[j]>st&&f.t[j]<=en){s+=f.v[j];k++}return k?s/k:null};
+function sharpe(i,st){const eq=i.group.startsWith('Actions')||(i.group==='Indices'&&i.id!=='VIX'),f=i.ccy==='USD'?S.F.DGS3MO:i.ccy==='EUR'?S.F.ECBDFR:null;if(!eq||!f)return null;const r=rets(i,st,false),rf=fAvg(f,st,lastT(i))/100;return{v:(mean(r)*i.ppy-rf)/(sdev(r)*Math.sqrt(i.ppy)),rf}}
 function sma(c,n){const o=Array(c.length).fill(null);let s=0;for(let k=0;k<c.length;k++){s+=c[k];if(k>=n)s-=c[k-n];if(k>=n-1)o[k]=s/n}return o}
 function ind(i){if(i._ind)return i._ind;const c=i.c,m20=sma(c,20),up=[],lo=[],rs=Array(c.length).fill(null);
   for(let k=0;k<c.length;k++){if(m20[k]==null){up.push(null);lo.push(null);continue}let s=0;for(let j=k-19;j<=k;j++)s+=(c[j]-m20[k])**2;const d=Math.sqrt(s/20);up.push(m20[k]+2*d);lo.push(m20[k]-2*d)}
@@ -465,7 +556,8 @@ function rDef(i,days){if(i.ccy==='EUR'){const y=S.F.ECBDFR.v.at(-1);return{r:Mat
   return{r:2*Math.log(1+y/200)*100,src:`Par défaut : Treasury interpolé à ${days} jours (${fN(y,2)} %, rendement semestriel), converti en taux continu.${i.ccy&&i.ccy!=='USD'?' Aucune courbe '+i.ccy+' disponible : à ajuster.':''}`}}
 const fv=x=>String(+(+x).toFixed(6)).replace('.',',');
 const fld=(n,l,val,rg)=>`<div class="fld"><label for="o-${n}">${l}</label><div class="in"><input id="o-${n}" name="${n}" type="text" inputmode="decimal" value="${esc(fv(val))}">${rg?`<input type="range" name="${n}" min="${rg[0]}" max="${rg[1]}" step="${rg[2]}" value="${val}" aria-label="${l}">`:''}</div></div>`;
-VIEWS.opt=v=>{const i=I(S.cur);if(!S.opt||S.opt.id!==i.id){const sp=i.c[i.n-1],st=10**Math.floor(Math.log10(sp))/20,s3=vol(i,addM(lastT(i),-3)),rd=rDef(i,90);S.opt={id:i.id,S:sp,K:+(Math.round(sp/st)*st).toFixed(6),days:90,sig:+(s3*100).toFixed(1),r:+rd.r.toFixed(3),rsrc:rd.src,rAuto:true,q:0,mkt:'',type:'call',s3}}const o=S.opt;
+function optDef(i){const sp=i.c[i.n-1],st=10**Math.floor(Math.log10(sp))/20,s3=vol(i,addM(lastT(i),-3)),rd=rDef(i,90);return{id:i.id,S:sp,K:+(Math.round(sp/st)*st).toFixed(6),days:90,sig:+(s3*100).toFixed(1),r:+rd.r.toFixed(3),rsrc:rd.src,rAuto:true,q:0,mkt:'',type:'call',s3}}
+VIEWS.opt=v=>{const i=I(S.cur);if(!S.opt||S.opt.id!==i.id)S.opt=optDef(i);const o=S.opt;
   v.innerHTML=head(i)+`<p class="find">Pricer Black-Scholes-Merton d’une option européenne sur ${esc(i.name)}.</p><div class="opt"><form class="pan" id="optf" autocomplete="off">
   ${fld('S','Prix du sous-jacent S',o.S)}${fld('K','Prix d’exercice K',o.K)}${fld('days','Maturité en jours',o.days,[1,730,1])}${fld('sig','Volatilité σ (%)',o.sig,[1,150,.1])}
   <p class="note">Par défaut : volatilité réalisée sur 3 mois (${fPc(o.s3)}). Ce n’est pas la volatilité implicite cotée par le marché.</p>
@@ -497,7 +589,7 @@ VIEWS.perf=v=>{const rows=S.ins.map(i=>{const L=lastT(i);return{i,d1:i.c[i.n-1]/
   <div class="scroll"><table class="pf"><thead><tr><th>Actif</th><th>Dernier</th>${PC.map(([k,l])=>th(k,l)).join('')}${th('v3','Vol. 3 mois')}</tr></thead><tbody>${body}</tbody></table></div>
   <p class="note">Le fond de chaque case est proportionnel à la variation. Un troisième clic sur un en-tête revient au classement par catégorie.</p>`};
 
-const HELP=[['AAPL','Fiche de l’actif : cours, performances, risque, rendements mensuels'],['AAPL GR 6M','Graphique en bougies avec moyennes mobiles, Bollinger, RSI et volume'],['COMP AAPL MSFT NVDA','Comparer jusqu’à 5 actifs en base 100'],['COURBE','Courbe des taux US et pente sur 5 ans'],['ECO','Macro : taux directeurs, inflation, emploi, croissance, spreads'],['CORR 3A','Matrice de corrélations entre classes d’actifs'],['OPT TSLA','Pricer d’options Black-Scholes : prix, grecques, vol implicite'],['PERF','Performances de tous les actifs, triables'],['1M 3M 6M YTD 1A 3A 5A','Périodes, à ajouter à une commande, par exemple NVDA 3A']];
+const HELP=[['IA ta question','Interroger l’assistant : il lit les données, lance les calculs et ouvre les écrans'],['AAPL','Fiche de l’actif : cours, performances, risque, rendements mensuels'],['AAPL GR 6M','Graphique en bougies avec moyennes mobiles, Bollinger, RSI et volume'],['COMP AAPL MSFT NVDA','Comparer jusqu’à 5 actifs en base 100'],['COURBE','Courbe des taux US et pente sur 5 ans'],['ECO','Macro : taux directeurs, inflation, emploi, croissance, spreads'],['CORR 3A','Matrice de corrélations entre classes d’actifs'],['OPT TSLA','Pricer d’options Black-Scholes : prix, grecques, vol implicite'],['PERF','Performances de tous les actifs, triables'],['1M 3M 6M YTD 1A 3A 5A','Périodes, à ajouter à une commande, par exemple NVDA 3A']];
 const KEYS=[['/','Aller à la ligne de commande ; taper une lettre suffit aussi'],['↑ ↓','Parcourir l’historique des commandes'],['Tab','Compléter avec la suggestion'],['Entrée','Exécuter la commande'],['Échap','Effacer la ligne'],['← →','Lire un graphique séance par séance après l’avoir sélectionné']];
 VIEWS.aide=v=>{const i0=Math.min(...S.ins.map(i=>i.t[0]));
   v.innerHTML=`<header class="hd"><div><h1>Commandes du terminal</h1><p class="sub">Tape une commande puis Entrée. Majuscules et accents facultatifs ; les noms marchent aussi (LVMH, BITCOIN, OR).</p></div></header>
@@ -516,16 +608,330 @@ function fromHash(){let h='';try{h=decodeURIComponent(location.hash.slice(1)).to
 function render(reset){for(const r of ROs)r.disconnect();ROs.length=0;const v=$('#view'),top=v.scrollTop;
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===S.view?'page':'false'));$$('#list .row').forEach(b=>b.classList.toggle('sel',b.dataset.id===S.cur));
   VIEWS[S.view](v);if(reset){v.scrollTop=0;if(innerWidth<900)scrollTo(0,0);v.classList.remove('in');void v.offsetWidth;v.classList.add('in')}else v.scrollTop=top;
-  const h=hashOf();if(location.hash.slice(1)!==h){S.lh=h;try{location.hash=h}catch(e){}}save()}
+  const h=hashOf();if(location.hash.slice(1)!==h){S.lh=h;try{location.hash=h}catch(e){}}save();if(A.open&&!A.msgs.length&&ready())fildepage()}
 function go(view,id){if(id&&I(id))S.cur=I(id).id;if(view==='comp'&&!S.comp.length)setComp(defComp(S.cur));S.view=view;render(true)}
-function run(line){const toks=line.trim().split(/\s+/).filter(Boolean);if(!toks.length)return;S.hist=S.hist.filter(x=>x!==line.trim()).concat(line.trim()).slice(-40);S.hi=-1;
-  let fn=null,rg=null;const ids=[],bad=[];
-  for(const tk of toks){const k=key(tk);if(tk==='?'){fn='aide';continue}if(!fn&&FN[k]){fn=FN[k];continue}const r=RAL[k]||k;if(RANGES.includes(r)){rg=r;continue}const i=findIns(tk);if(i){if(!ids.includes(i.id))ids.push(i.id);continue}bad.push(tk)}
-  if(bad.length){msg(`Inconnu : ${bad.join(', ')}. Tape AIDE pour la liste des commandes.`,true);if(!fn&&!ids.length)return}else msg('› '+toks.join(' ').toUpperCase());
-  if(!fn)fn=ids.length>1?'comp':S.view==='gr'||S.view==='opt'?S.view:'ap';
+const ASK=/^\s*(?:ia|ai|assistant)(?:\s+([\s\S]*))?$/i;
+function parseCmd(line){let fn=null,rg=null;const ids=[],bad=[];
+  for(const tk of line.split(/\s+/).filter(Boolean)){const k=key(tk);if(tk==='?'){fn='aide';continue}if(!fn&&FN[k]){fn=FN[k];continue}const r=RAL[k]||k;if(RANGES.includes(r)){rg=r;continue}const i=findIns(tk);if(i){if(!ids.includes(i.id))ids.push(i.id);continue}bad.push(tk)}return{fn,rg,ids,bad}}
+const isCmd=c=>!c.bad.length&&!!(c.fn||c.ids.length);
+function exec({fn,rg,ids}){if(!fn)fn=ids.length>1?'comp':S.view==='gr'||S.view==='opt'?S.view:'ap';
   if(rg){if(fn==='corr'){if(['3M','1A','3A','5A'].includes(rg))S.corrWin=rg}else S.range=rg}
   if(fn==='comp'){if(ids.length>1)setComp(ids);else if(ids.length===1)setComp(defComp(ids[0]))}else if(ids.length)S.cur=ids[0];
   go(fn)}
+function run(line){line=line.trim();if(!line)return;S.hist=S.hist.filter(x=>x!==line).concat(line).slice(-40);S.hi=-1;
+  const q=line.match(ASK);if(q){msg('› IA');if(q[1])ask(q[1]);else openIA();save();return}
+  const c=parseCmd(line);if(c.bad.length){msg(`Inconnu : ${c.bad.join(', ')}. Tape AIDE pour les commandes, ou IA suivi de ta question.`,true);if(!c.fn&&!c.ids.length)return}else msg('› '+line.toUpperCase());exec(c)}
+
+/* ================= ASSISTANT =================
+   Une question passe par trois étapes : consignes et relevé des données (consignes, releve), appel à Claude
+   (parApi sur le site public, parCompte sur claude.ai), affichage (peindre). Entre les deux, Claude peut demander
+   des calculs : ce sont les OUTILS, exécutés ici, dans la page, avec les mêmes fonctions que les écrans. */
+
+/* ---------- assistant : calculs demandés par Claude ---------- */
+class Refus extends Error{}                       // demande impossible : le message est renvoyé à Claude, qui peut se corriger
+const non=t=>{throw new Refus(t)},inutile=t=>Object.assign(new Refus(t),{ferme:true});   // inutile : un nouvel essai donnerait le même résultat
+const iso=n=>dd(n).toISOString().slice(0,10);
+const pc=(x,d=2)=>ok(x)?+(x*100).toFixed(d):null,arr=(x,d)=>ok(x)?+x.toFixed(d):null,sig6=x=>ok(x)?+x.toPrecision(6):null;
+const actif=x=>findIns(x)||non(`Actif inconnu : ${x}. Actifs disponibles : ${S.ins.map(i=>i.id).join(', ')}. Pour un taux ou un indicateur macro, utilise historique ou courbe_taux.`);
+function jour(s,quoi){const n=/^\d{4}-\d{2}-\d{2}$/.test(s)?dnum(s):NaN;return!isNaN(n)&&iso(n)===s?n:non(`${quoi} : « ${s} » n’est pas une date valide, format attendu AAAA-MM-JJ.`)}
+
+// Période demandée → [début, fin]. `t0` et `t1` : première et dernière dates disponibles.
+function fenetre(p,t0,t1,souple){
+  const en=p.fin?Math.min(jour(p.fin,'fin'),t1):t1,st=p.debut?jour(p.debut,'debut'):rStart(p.periode||'1A',en);
+  if(en<=st)non(`fin (${iso(en)}) doit être après debut (${iso(st)}). Dernière donnée : ${iso(t1)}.`);
+  if(st<t0&&(p.debut||!souple))non(`Le début demandé (${iso(st)}) est avant les données, qui commencent le ${iso(t0)}. Choisis une période plus courte.`);
+  return[st,en]}
+// L'actif tel qu'on le voyait le jour `en` : les cours suivants sont ignorés.
+const coupe=(i,en)=>{const n=aob(i.t,en)+1;return n===i.n?i:{...i,n,_ind:null,...Object.fromEntries(['t','o','h','l','c','v'].map(k=>[k,i[k].slice(0,n)]))}};
+// Plus forte baisse depuis un sommet, avec ses deux dates.
+function creux(t,c,b=0){let haut=b,r={m:0,h:b,k:b};for(let k=b;k<c.length;k++){if(c[k]>c[haut])haut=k;const x=c[k]/c[haut]-1;if(x<r.m)r={m:x,h:haut,k}}return{drawdown_max_pct:pc(r.m),...(r.m<0?{drawdown_du:iso(t[r.h]),drawdown_au:iso(t[r.k])}:{})}}
+const annuel=(p,jours)=>jours>366?{perf_annualisee_pct:pc((1+p)**(365/jours)-1)}:{};
+function mesures(i,st){const b=base(i,st),n=i.n-1;if(n<=b)non(`${i.id} : aucune séance entre ces deux dates.`);
+  const p=i.c[n]/i.c[b]-1,s=n-b>=20?sharpe(i,st):null;
+  return{actif:i.id,nom:i.name,du:iso(i.t[b]),au:iso(i.t[n]),perf_pct:pc(p),...annuel(p,i.t[n]-i.t[b]),volatilite_ann_pct:pc(vol(i,st)),...creux(i.t,i.c,b),...(s?{sharpe:arr(s.v,2),taux_sans_risque_pct:pc(s.rf)}:{})}}
+
+function analyser(p){const i0=actif(p.actif),[st,en]=fenetre(p,i0.t[0],lastT(i0)),i=coupe(i0,en),m=mesures(i,st),b=base(i,st),n=i.n-1,N=ind(i);
+  let lo=b,hi=b,up=b+1,dn=b+1;const r=k=>i.c[k]/i.c[k-1]-1;for(let k=b+1;k<=n;k++){if(i.c[k]<i.c[lo])lo=k;if(i.c[k]>i.c[hi])hi=k;if(r(k)>r(up))up=k;if(r(k)<r(dn))dn=k}
+  const ref=p.reference?actif(p.reference):I(bench(i)),a=ref.id!==i.id?align(i,coupe(ref,en),st):null,c=a&&cstats(a.ra,a.rb);
+  return{...m,devise:i.ccy,seances:n-b,cloture_debut:i.c[b],cloture_fin:i.c[n],plus_bas:{date:iso(i.t[lo]),cloture:i.c[lo]},plus_haut:{date:iso(i.t[hi]),cloture:i.c[hi]},
+    meilleure_seance:{date:iso(i.t[up]),var_pct:pc(r(up))},pire_seance:{date:iso(i.t[dn]),var_pct:pc(r(dn))},...(c?{reference:ref.id,beta:arr(c.beta,2),correlation:arr(c.r,2)}:{}),
+    a_la_date_de_fin:{rsi14:arr(N.rsi[n],1),mm20:arr(N.m20[n],i.dec),mm50:arr(N.m50[n],i.dec),mm200:arr(N.m200[n],i.dec)}}}
+
+const TRI={perf:['perf_pct',-1],volatilite:['volatilite_ann_pct',-1],drawdown:['drawdown_max_pct',1],sharpe:['sharpe',-1]};
+function comparer(p){const L=[];
+  for(const x of p.actifs){const g=key(x)==='TOUS'?S.ins:S.ins.filter(i=>key(i.group)===key(x));for(const i of g.length?g:[actif(x)])if(!L.includes(i))L.push(i)}
+  const[st,en]=fenetre(p,Math.max(...L.map(i=>i.t[0])),Math.max(...L.map(lastT))),V=L.map(i=>coupe(i,en)),out={actifs:V.map(i=>({...mesures(i,st),devise:i.ccy}))};
+  if(p.trier_par){const[k,s]=TRI[p.trier_par];out.actifs.sort((a,b)=>((a[k]??-s*1e9)-(b[k]??-s*1e9))*s)}
+  if(V.length>1&&V.length<=12){const M=V.map(()=>V.map(()=>1));V.forEach((a,x)=>V.forEach((b,y)=>{if(y>x){const r=align(a,b,st),c=cstats(r.ra,r.rb);M[x][y]=M[y][x]=c?arr(c.r,2):null}}));out.correlations={ordre:V.map(i=>i.id),matrice:M}}
+  if(p.poids_pct)out.portefeuille=portefeuille(V,p.poids_pct,st);return out}
+// Poids ramenés à leur cible chaque jour, sur les dates cotées par tous les actifs.
+function portefeuille(V,w,st){
+  if(w.length!==V.length)non(`poids_pct contient ${w.length} poids pour ${V.length} actifs (${V.map(i=>i.id).join(', ')}).`);
+  const s=w.reduce((a,b)=>a+b,0);if(Math.abs(s-100)>.5)non(`poids_pct : la somme fait ${arr(s,2)}, elle doit faire 100.`);
+  const C=V.map(i=>new Map(i.t.map((t,k)=>[t,i.c[k]]))),T=V[0].t.filter(t=>C.every(m=>m.has(t))),b=Math.max(0,aob(T,st)),t=T.slice(b);if(t.length<2)non('Aucune séance commune à ces actifs sur la période.');
+  const val=[1],r=[];for(let k=1;k<t.length;k++){r.push(C.reduce((x,m,j)=>x+w[j]/s*(m.get(t[k])/m.get(t[k-1])-1),0));val.push(val[k-1]*(1+r[k-1]))}
+  const pf=val.at(-1)-1,an=T.filter(x=>x>T.at(-1)-365).length;
+  return{poids_pct:Object.fromEntries(V.map((i,j)=>[i.id,w[j]])),du:iso(t[0]),au:iso(t.at(-1)),perf_pct:pc(pf),...annuel(pf,t.at(-1)-t[0]),volatilite_ann_pct:r.length>5?pc(sdev(r.map(x=>Math.log(1+x)))*Math.sqrt(an)):null,...creux(t,val),
+    hypotheses:'Poids rétablis chaque jour, sans frais ni dividendes, rendements en devise locale sans effet de change.'}}
+
+const PAS={jour:t=>t,semaine:t=>Math.floor((t+3)/7),mois:t=>yOf(t)*12+dd(t).getUTCMonth()},UNITE={CPIAUCSL:'indice',CP0000EZ19M086NEST:'indice',PAYEMS:'milliers'};
+function historique(p){const x=p.serie.trim(),mac=MAC.find(m=>m[0]===x.toLowerCase()),mat=MAT.find(m=>m[1]===x.toUpperCase()),f=S.F[x.toUpperCase()]||(mat&&S.F[mat[0]]);let nom,unite,d,P;
+  if(mac){const s=macS(mac);nom=s.lab;unite=s.unit==='k'?'milliers':s.unit;d=s.unit==='%'?2:1;P=s.pts}
+  else if(f){nom=f.name;unite=UNITE[f.id]||'%';d=4;P=f.t.map((t,k)=>[t,f.v[k]])}
+  else{const i=findIns(x)||non(`Série inconnue : ${x}. Valeurs possibles : un actif (${S.ins[0].id}, ${S.ins.at(-1).id}…), une clé macro (${MAC.map(m=>m[0]).join(', ')}) ou une série FRED (${Object.keys(S.F).join(', ')}).`);nom=i.name;unite=i.ccy||'points';d=i.dec;P=i.t.map((t,k)=>[t,i.c[k]])}
+  const T=P.map(q=>q[0]),[st,en]=fenetre(p,T[0],T.at(-1),true);P=P.slice(Math.max(0,aob(T,st)),aob(T,en)+1);if(P.length<2)non(`${nom} : moins de deux valeurs sur cette période. Choisis une période plus longue.`);
+  const val=q=>[iso(q[0]),arr(q[1],d)],pas=Object.keys(PAS);let k=Math.max(0,pas.indexOf(p.pas)),E;
+  for(;;k++){const g=PAS[pas[k]];E=P.filter((q,j)=>j===P.length-1||g(q[0])!==g(P[j+1][0]));if(E.length<=130||k===2)break}
+  const a=P[0][1],b=P.at(-1)[1];
+  return{serie:nom,unite,pas:pas[k],points:E.map(val),min:val(P.reduce((u,q)=>q[1]<u[1]?q:u)),max:val(P.reduce((u,q)=>q[1]>u[1]?q:u)),premier:val(P[0]),dernier:val(P.at(-1)),...(mac||f?{variation:arr(b-a,d)}:{variation_pct:pc(b/a-1)})}}
+
+function courbe(p){const F=S.F,ref=F.DGS10,k=p.date?aob(ref.t,jour(p.date,'date')):ref.t.length-1;if(k<0)non(`date : ${p.date} est avant les données, qui commencent le ${iso(ref.t[0])}.`);
+  const d=ref.t[k],cv=x=>x<ref.t[0]?null:MAT.map(([id])=>fAt(F[id],x)),c=cv(d),obj=f=>Object.fromEntries(MAT.map((m,j)=>[m[1],f(j)])),pb=x=>arr(x*100,0);
+  const ecart=x=>{const v=cv(x);return v&&obj(j=>ok(c[j])&&ok(v[j])?pb(c[j]-v[j]):null)};
+  return{date:iso(d),taux_pct:obj(j=>c[j]),pente_10a_2a_pb:pb(c[8]-c[4]),pente_10a_3m_pb:pb(c[8]-c[1]),pente_30a_10a_pb:pb(c[10]-c[8]),variation_1_mois_pb:ecart(addM(d,-1)),variation_1_an_pb:ecart(addM(d,-12)),fed_funds_pct:fAt(F.DFF,d),taux_depot_bce_pct:fAt(F.ECBDFR,d)}}
+
+function pricer(p){const i=actif(p.actif),o=optDef(i),jours=p.jours??90,s0=p.S??o.S,K=p.K??(p.S!=null?p.S:o.K),rd=rDef(i,jours),r=p.r_pct??+rd.r.toFixed(3),q=p.q_pct??0,v=p.vol_pct??o.sig,call=p.type==='call',T=jours/365;
+  const b=bs(s0,K,T,r/100,q/100,v/100),prix=call?b.C:b.P,vi=Math.max(0,call?s0-K:K-s0),mk=p.prix_marche,z=mk!=null?iv(p.type,mk,s0,K,T,r/100,q/100):null;
+  if(p.afficher){S.opt={...o,S:s0,K,days:jours,sig:v,r,rsrc:p.r_pct!=null?'Taux choisi avec l’assistant.':rd.src,rAuto:p.r_pct==null,q,mkt:mk!=null?fv(mk):'',type:p.type};go('opt',i.id)}
+  return{actif:i.id,type:p.type,S:s0,K,jours,vol_pct:v,vol_source:p.vol_pct!=null?'donnée dans la demande':'volatilité réalisée sur 3 mois, pas une volatilité implicite de marché',r_continu_pct:r,r_source:p.r_pct!=null?'donné dans la demande':rd.src,q_pct:q,
+    prix:sig6(prix),valeur_intrinseque:sig6(vi),valeur_temps:sig6(prix-vi),point_mort:sig6(call?K+prix:K-prix),delta:sig6(call?b.dC:b.dP),gamma:sig6(b.g),vega_par_point_de_vol:sig6(b.vega),theta_par_jour:sig6(call?b.tC:b.tP),rho_par_point_de_taux:sig6(call?b.rC:b.rP),d1:sig6(b.d1),d2:sig6(b.d2),
+    proba_risque_neutre_exercice_pct:pc(Nc(call?b.d2:-b.d2)),...(z?z.v!=null?{vol_implicite_pct:pc(z.v)}:{vol_implicite_pct:null,vol_implicite_note:`Prix de marché hors des bornes d’arbitrage : entre ${sig6(z.lo)} et ${sig6(z.hi)}.`}:{}),modele:'Black-Scholes-Merton, option européenne'}}
+
+function ouvrir(p){const c=parseCmd(p.commande);if(!isCmd(c))non(`Commande inconnue : ${p.commande}. Exemples : ${HELP.slice(1).map(h=>h[0]).join(' ; ')}.`);exec(c);return{ecran:$('#view h1').textContent,resume:$('#view .find')?.textContent.trim()||''}}
+
+/* Les six outils : nom, description et paramètres lus par Claude ; `run` fait le calcul ; `etape` le résume à l'écran. */
+const txt=description=>({type:'string',description}),num=(description,minimum,maximum)=>({type:'number',description,minimum,maximum});
+const PER={periode:{type:'string',enum:RANGES,description:'Période qui se termine à la date de fin. 1A par défaut.'},debut:txt('Date de début AAAA-MM-JJ, à la place de periode.'),fin:txt('Date de fin AAAA-MM-JJ. Par défaut, la dernière clôture.')};
+const quand=p=>p.debut?`du ${p.debut} au ${p.fin||iso(S.asof)}`:(p.periode||'1A')+(p.fin?` au ${p.fin}`:'');
+const nomDe=x=>findIns(x)?.id||x;
+const OUTILS=[
+  {name:'analyser_actif',titre:'Analyse',description:'Mesure un actif sur une période : performance, volatilité annualisée, drawdown maximal et ses dates, Sharpe, bêta et corrélation avec un indice de référence, extrêmes, meilleure et pire séance, RSI 14 et moyennes mobiles à la date de fin.',
+    params:{actif:txt('Identifiant du relevé (NVDA, MC.PA) ou nom (Nvidia, or, bitcoin).'),...PER,reference:txt('Actif de référence pour le bêta. Par défaut SX5E pour l’Europe, SPX sinon.')},requis:['actif'],run:analyser,etape:p=>`Analyse de ${nomDe(p.actif)} · ${quand(p)}`},
+  {name:'comparer_actifs',titre:'Comparaison',description:'Compare plusieurs actifs sur la même période : performance, volatilité, drawdown, Sharpe, et matrice de corrélation jusqu’à 12 actifs. Avec poids_pct, calcule aussi le portefeuille correspondant, rebalancé chaque jour.',
+    params:{actifs:{type:'array',items:{type:'string'},minItems:1,description:`Identifiants, noms ou catégories entières : ${'Indices, Actions US, Actions Europe, Changes, Matières premières, Crypto'}, ou TOUS.`},...PER,trier_par:{type:'string',enum:Object.keys(TRI),description:'perf et sharpe : du meilleur au moins bon ; volatilite et drawdown : du plus risqué au moins risqué.'},poids_pct:{type:'array',items:{type:'number'},minItems:1,description:'Poids en %, dans l’ordre des actifs, somme 100. Un poids négatif est une vente à découvert.'}},requis:['actifs'],run:comparer,
+    etape:p=>`Comparaison de ${p.actifs.length>4?p.actifs.length+' actifs':p.actifs.map(nomDe).join(', ')} · ${quand(p)}${p.poids_pct?' · portefeuille '+p.poids_pct.map(x=>fv(x)).join('/'):''}`},
+  {name:'historique',titre:'Historique',description:'Donne les valeurs d’une série dans le temps (130 points au plus, dernière valeur de chaque jour, semaine ou mois), avec le vrai minimum et le vrai maximum : cours d’un actif, taux ou indicateur macro.',
+    params:{serie:txt('Un actif (BTC, or), une clé macro du relevé (cpi, u, hy…) ou une série FRED (DGS10, DFF…).'),...PER,pas:{type:'string',enum:Object.keys(PAS),description:'Espacement des points. Élargi si la série est trop longue.'}},requis:['serie'],run:historique,etape:p=>`Historique de ${nomDe(p.serie)} · ${quand(p)}`},
+  {name:'courbe_taux',titre:'Courbe des taux',description:'Donne la courbe des taux du Trésor américain à une date, ses pentes, ses variations sur 1 mois et 1 an, et les taux directeurs de la Fed et de la BCE.',
+    params:{date:txt('Date AAAA-MM-JJ. Par défaut, la dernière disponible.')},requis:[],run:courbe,etape:p=>`Courbe des taux US${p.date?' au '+p.date:''}`},
+  {name:'pricer_option',titre:'Pricer',description:'Calcule une option européenne avec Black-Scholes-Merton : prix, grecques, point mort, probabilité risque-neutre d’exercice, et volatilité implicite si prix_marche est donné. Sans précision : option à la monnaie, 90 jours, volatilité réalisée sur 3 mois, taux de la courbe.',
+    params:{actif:txt('Sous-jacent.'),type:{type:'string',enum:['call','put']},K:num('Prix d’exercice.',1e-9,1e12),S:num('Prix du sous-jacent, si différent du dernier cours.',1e-9,1e12),jours:num('Maturité en jours calendaires.',1,3650),vol_pct:num('Volatilité annuelle en %.',.1,1000),r_pct:num('Taux sans risque continu en %.',-20,100),q_pct:num('Rendement du dividende en %.',-20,100),prix_marche:num('Prix observé de l’option, pour la volatilité implicite.',0,1e12),afficher:{type:'boolean',description:'true pour charger aussi ces valeurs dans l’écran du pricer.'}},requis:['actif','type'],run:pricer,
+    etape:p=>`Option ${p.type} sur ${nomDe(p.actif)} · ${p.jours??90} jours`,cmd:p=>p.afficher?'OPT '+nomDe(p.actif):''},
+  {name:'afficher_ecran',titre:'Écran',description:'Ouvre un écran du terminal avec une commande, comme si la personne l’avait tapée. À utiliser quand elle demande à voir quelque chose.',
+    params:{commande:txt('Commande du terminal, par exemple NVDA GR 6M, COMP AAPL MSFT ou COURBE.')},requis:['commande'],run:ouvrir,etape:()=>'Écran ouvert',cmd:p=>p.commande.trim().toUpperCase()}];
+const schema=t=>({type:'object',properties:t.params,required:t.requis,additionalProperties:false});
+
+// Claude peut se tromper de paramètre : tout est vérifié avant le calcul, et chaque erreur dit quoi corriger.
+function verifier(t,x){if(!x||typeof x!=='object'||Array.isArray(x))non('Les paramètres doivent former un objet JSON.');const o={},TY={string:['un texte','des textes'],number:['un nombre','des nombres'],boolean:['true ou false']};
+  for(const[k,v]of Object.entries(x)){const p=t.params[k];if(!p)non(`Paramètre inconnu : ${k}. Paramètres possibles : ${Object.keys(t.params).join(', ')}.`);if(v==null||v==='')continue;
+    if(p.type==='array'){if(!Array.isArray(v)||v.length<p.minItems||v.some(e=>typeof e!==p.items.type||e===''))non(`${k} doit être une liste non vide contenant ${TY[p.items.type][1]}.`)}
+    else if(typeof v!==p.type)non(`${k} doit être ${TY[p.type][0]} (reçu : ${JSON.stringify(v)}).`);
+    if(p.enum&&!p.enum.includes(v))non(`${k} doit valoir ${p.enum.join(', ')} (reçu : ${v}).`);
+    if(p.minimum!=null&&!(v>=p.minimum&&v<=p.maximum))non(`${k} doit être compris entre ${p.minimum} et ${p.maximum} (reçu : ${v}).`);o[k]=v}
+  for(const k of t.requis)if(!(k in o))non(`Paramètre manquant : ${k}.`);return o}
+function calculer(m,nom,entree){const t=OUTILS.find(x=>x.name===nom);let r;
+  try{if(!t)non(`Outil inconnu : ${nom}. Outils disponibles : ${OUTILS.map(x=>x.name).join(', ')}.`);const p=verifier(t,entree),s=JSON.stringify(t.run(p));m.etapes.push({t:t.etape(p),c:t.cmd?.(p)||''});r={content:s}}
+  catch(e){if(!(e instanceof Refus))console.error(e);const s=e instanceof Refus?e.message:'Erreur interne du calcul. Essaie une autre période ou un autre outil.';m.etapes.push({t:`${t?t.titre:'Outil'} : ${s.split('. ')[0].replace(/\.$/,'')}`,c:''});r={content:s,is_error:true}}
+  peindre(m);return r}
+
+/* ---------- assistant : ce que Claude lit avant la question ---------- */
+function releve(){const q=(x,d=1)=>ok(x)?String(+(x*100).toFixed(d)):'',F=S.F,cv=d=>MAT.map(([id,l])=>`${l} ${fAt(F[id],d)??'—'}`).join(', '),d=F.DGS10.t.at(-1);
+  const lignes=S.ins.map(i=>{const L=lastT(i),y=addM(L,-12),c=i.c[i.n-1];return[i.id,i.name,i.ccy||'points',c.toFixed(i.dec),q(c/i.c[i.n-2]-1),q(perf(i,addM(L,-1))),q(perf(i,rStart('YTD',L))),q(perf(i,y)),q(perf(i,addM(L,-36))),q(perf(i,addM(L,-60))),q(vol(i,y)),q(mdd(i,y)),q(c/hi52(i).hi-1),arr(ind(i).rsi[i.n-1],0),i.group].join('|')});
+  const macro=MAC.map(macS).filter(Boolean).map(x=>{const P=x.pts,L=P.at(-1),k=aob(P.map(p=>p[0]),L[0]-364);return[x.k,x.lab,x.unit==='k'?'milliers':x.unit,arr(L[1],2),iso(L[0]),k<0?'':arr(P[k][1],2)].join('|')});
+  return`## Actifs, clôtures du ${iso(S.asof)}
+identifiant|nom|devise|dernier|1 jour %|1 mois %|depuis janvier %|1 an %|3 ans %|5 ans %|volatilité 1 an %|drawdown max 1 an %|écart au plus haut 52 semaines %|RSI 14|catégorie
+${lignes.join('\n')}
+
+## Courbe des taux américains, en %
+${iso(d)} : ${cv(d)}
+${iso(addM(d,-1))} : ${cv(addM(d,-1))}
+${iso(addM(d,-12))} : ${cv(addM(d,-12))}
+
+## Macroéconomie
+clé|indicateur|unité|dernière valeur|date|un an avant
+${macro.join('\n')}`}
+
+function consignes(outils){return`Tu es l’assistant de Sextant, un terminal de marchés financiers en français. Tu réponds dans un panneau étroit, à côté de l’écran que la personne regarde. Chaque question est précédée de l’écran affiché à ce moment-là : « cet actif » ou « cette courbe » s’y rapportent.
+
+# Données
+- Le terminal contient les clôtures quotidiennes de ${S.ins.length} actifs, des taux et des indicateurs macro, figés au ${iso(S.asof)}. Il n’a ni temps réel, ni actualités, ni comptes d’entreprises (bénéfices, PER, dividendes), ni prix d’options cotés, et tu n’as pas accès à internet. Si la question en a besoin, dis ce qui manque.
+- Les performances sont hors dividendes et en devise locale. Bêtas et corrélations viennent de rendements quotidiens : entre l’Asie ou l’Europe et New York, le décalage des clôtures les sous-estime.
+- Chaque chiffre de marché que tu cites vient du relevé ci-dessous${outils?' ou d’un outil. Pour une autre période, une date passée, une corrélation, un portefeuille ou un prix d’option, appelle l’outil au lieu d’estimer.':'. S’il faut un calcul qui n’y est pas, dis-le et indique la commande de l’écran qui le montre.'}
+- Tes connaissances générales servent à expliquer les mécanismes et le contexte. Quand tu en tires un fait ou une cause, précise que cela ne vient pas du terminal et reste à vérifier.
+
+# Réponses
+- Va droit au but. Une question simple appelle une ou deux phrases. Une analyse suit l’ordre contexte, chiffres clés, raisonnement, conclusion.
+- Donne les hypothèses d’un calcul (période, volatilité, taux) et le raisonnement, pas seulement le résultat.
+- N’adresse pas de recommandation personnalisée d’achat ou de vente : donne les arguments, les risques et ce qu’il faudrait vérifier.
+- Réponds dans la langue de la question, avec les nombres à la française : 1 234,5 ; +12,3 % ; 25 pb.
+- Mise en forme : Markdown simple, tableaux de quatre colonnes au plus. Écris les formules en texte (σ√T). Pas de LaTeX, de HTML ni de liens.
+
+# Commandes du terminal
+Quand un écran aide à voir ce que tu expliques, cite sa commande en majuscules entre accents graves, par exemple \`NVDA GR 6M\` : elle devient cliquable.${outils?' N’ouvre un écran toi-même que si la personne demande à voir quelque chose.':''}
+${HELP.slice(1).map(([c,d])=>`${c} : ${d}`).join('\n')}
+
+# Relevé
+${releve()}`}
+
+function ecran(){const i=I(S.cur),n=`${i.id} (${i.name})`,o=S.opt,x={ap:()=>`fiche de ${n}, période ${S.range}`,gr:()=>`graphique de ${n}, période ${S.range}`,comp:()=>`comparaison en base 100 de ${S.comp.join(', ')}, période ${S.range}`,courbe:()=>'courbe des taux US',macro:()=>`macro, indicateur « ${MAC.find(m=>m[0]===S.mac)?.[1]} »`,corr:()=>`corrélations entre classes d’actifs, période ${S.corrWin}, paire ${S.pair.join(' et ')}`,
+  opt:()=>`pricer d’options sur ${n} : ${o.type}, S=${o.S}, K=${o.K}, ${o.days} jours, volatilité ${o.sig} %, taux ${o.r} %, dividende ${o.q} %`,perf:()=>'tableau des performances de tous les actifs',aide:()=>'aide du terminal'}[S.view];return`[Écran affiché : ${x()}]`}
+function idees(){const i=I(S.cur),n=i.name;return({ap:[`Que retenir de ${n} sur un an ?`,`${n} est-il plus risqué que son indice de référence ?`,`Combien vaut un call à 3 mois sur ${n} ?`],gr:[`Que disent les moyennes mobiles et le RSI de ${n} ?`,`Quelles ont été les plus fortes baisses de ${n} depuis 3 ans ?`,'À quoi servent les bandes de Bollinger ?'],
+  comp:['Lequel a le meilleur rapport rendement-risque ?','Que donnerait un portefeuille à parts égales de ces actifs ?','Ces actifs se diversifient-ils vraiment ?'],courbe:['Que dit la courbe des taux en ce moment ?','Comment la courbe a-t-elle bougé depuis un an ?','Pourquoi une courbe inversée inquiète-t-elle les marchés ?'],
+  macro:['Résume la situation macro aux États-Unis et en zone euro.','La Fed a-t-elle de la marge pour baisser ses taux ?','Que signifie le spread high yield actuel ?'],corr:['Quels actifs diversifient le mieux le S&P 500 ?','La corrélation entre actions et taux a-t-elle changé ?','Comment lire une matrice de corrélation ?'],
+  opt:[`Explique les grecques de cette option sur ${n}.`,'Que se passe-t-il si la volatilité double ?','Quelle est l’intuition derrière d1 et d2 ?'],perf:['Quels actifs dominent depuis janvier, et avec quel risque ?','Compare les actions américaines et européennes sur un an.','Quel actif a le meilleur Sharpe sur un an ?']})[S.view]||['Que peux-tu faire ?','Résume les marchés en cinq lignes.','Explique le ratio de Sharpe avec un exemple.']}
+
+/* ---------- assistant : Markdown → éléments de la page ----------
+   Le texte du modèle n'est jamais interprété comme du HTML : tout passe par textContent. */
+const el=(t,c='',x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
+const lancer=c=>{exec(parseCmd(c));msg('› '+c);if(innerWidth<900)fermerIA()};
+const estCmd=c=>c===c.toUpperCase()&&isCmd(parseCmd(c));
+const INL=/(`+)([^\n]+?)\1(?!`)|\*\*(?=\S)([^\n]+?)\*\*|(?<![\p{L}\p{N})*])\*(?![\s*])([^*\n]+?)(?<!\s)\*(?![\p{L}\p{N}(])|(?<![\p{L}\p{N}_])_(?![\s_])([^_\n]+?)(?<!\s)_(?![\p{L}\p{N}_])|\[([^\]\n]+)\]\(([^)\s]+)\)|\\([\\`*_[\]()#+.!|>~-])/gu;
+function inl(e,s){let k=0;for(const m of s.matchAll(INL)){if(m.index>k)e.append(s.slice(k,m.index));k=m.index+m[0].length;
+    if(m[2]!=null){const c=m[2].trim();e.append(estCmd(c)?btn('cmdb',c,()=>lancer(c)):el('code','',c))}
+    else if(m[3]!=null)e.append(inl(el('strong'),m[3]));else if(m[4]??m[5])e.append(inl(el('em'),m[4]??m[5]));else if(m[6]!=null)e.append(`${m[6]} (${m[7]})`);else e.append(m[8])}
+  if(k<s.length)e.append(s.slice(k));return e}
+const LI=/^(\s*)([-*+•]|\d{1,3}[.)])\s+(.*)$/,SEP=/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/,cases=l=>l.trim().replace(/^\||(?<!\\)\|$/g,'').split(/(?<!\\)\|/).map(x=>x.trim());
+const NUM=/^[^\p{L}]*\d[^\p{L}]*(pb|pts?|Md|[kMj])?$/u;
+function liste(L){const it=[];for(const l of L){const m=l.match(LI);if(m)it.push({d:m[1].replace(/\t/g,'    ').length,o:/\d/.test(m[2]),n:parseInt(m[2]),x:m[3]});else if(l.trim())it.at(-1).x+=' '+l.trim()}
+  const suite=(k,d)=>{const o=it[k].o,e=el(o?'ol':'ul');if(o&&it[k].n>1)e.start=it[k].n;
+    while(k<it.length&&it[k].d>=d){if(it[k].d>d+1){const[s,n]=suite(k,it[k].d);e.lastChild.append(s);k=n}else if(it[k].o!==o)break;else e.append(inl(el('li'),it[k++].x))}return[e,k]};
+  const box=el('div');for(let k=0;k<it.length;){const[e,n]=suite(k,it[k].d);box.append(e);k=n}return box.children.length>1?box:box.firstChild}
+function tableau(H,A,R){const box=el('div','scroll'),t=box.appendChild(el('table')),droite=H.map((_,c)=>/-:\s*$/.test(A[c]||'')||(c>0&&R.length>0&&R.every(r=>!r[c]||NUM.test(r[c]))));
+  const ligne=(tag,r)=>{const tr=el('tr');H.forEach((_,c)=>{const x=inl(el(tag),r[c]||'');x.style.textAlign=droite[c]?'right':'left';tr.append(x)});return tr};
+  t.appendChild(el('thead')).append(ligne('th',H));const b=t.appendChild(el('tbody'));for(const r of R)b.append(ligne('td',r));return box}
+// Découpe le texte en blocs. Chaque bloc garde sa source, pour ne redessiner que ce qui change pendant l'écriture.
+function blocs(src){const L=src.replace(/\r/g,'').split('\n'),out=[];let k=0;
+  const debut=j=>/^\s*(```|~~~)|^\s{0,3}#{1,6}\s|^\s*>/.test(L[j])||LI.test(L[j])||(L[j].includes('|')&&j+1<L.length&&L[j+1].includes('|')&&SEP.test(L[j+1]));
+  while(k<L.length){const a=k,l=L[k];let m,f;if(!l.trim()){k++;continue}
+    if(m=l.match(/^\s*(```|~~~)/)){for(k++;k<L.length&&!L[k].trim().startsWith(m[1]);)k++;const t=L.slice(a+1,k++).join('\n');f=()=>{const p=el('pre');p.append(el('code','',t));return p}}
+    else if(m=l.match(/^\s{0,3}#{1,6}\s+(.*?)\s*#*$/)){k++;const t=m[1].replace(/^\*\*(.*)\*\*$/,'$1');f=()=>inl(el('h3'),t)}
+    else if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){k++;f=()=>el('hr')}
+    else if(/^\s*>/.test(l)){while(k<L.length&&/^\s*>/.test(L[k]))k++;const t=L.slice(a,k).map(x=>x.replace(/^\s*>\s?/,'')).join(' ');f=()=>inl(el('blockquote'),t)}
+    else if(LI.test(l)){for(k++;k<L.length;k++)if(!LI.test(L[k])&&!/^\s{2,}\S/.test(L[k])&&!(!L[k].trim()&&k+1<L.length&&(LI.test(L[k+1])||/^\s{2,}\S/.test(L[k+1]))))break;const t=L.slice(a,k);f=()=>liste(t)}
+    else if(debut(k)){for(k+=2;k<L.length&&L[k].includes('|');)k++;const H=cases(l),A=cases(L[a+1]),R=L.slice(a+2,k).map(cases);f=()=>tableau(H,A,R)}
+    else{for(k++;k<L.length&&L[k].trim()&&!debut(k);)k++;const t=L.slice(a,k).map(x=>x.trim()).join('\n');f=()=>{const p=el('p');t.split('\n').forEach((x,j)=>{if(j)p.append(el('br'));inl(p,x)});return p}}
+    out.push({s:L.slice(a,k).join('\n'),f})}
+  return out}
+// Pendant l'écriture, ferme le gras ou le code en cours et masque un tableau dont la deuxième ligne n'est pas arrivée.
+function provisoire(s){const c=s.lastIndexOf('\n')+1;let l=s.slice(c);if(/^\s*\|/.test(l)&&!/\|\s*\n$/.test(s.slice(0,c)))return s.slice(0,c);l=l.replace(/[*_`]+$/,'');if((l.match(/`/g)||[]).length%2)l+='`';else if((l.match(/\*\*/g)||[]).length%2)l=l.replace(/\s+$/,'')+'**';return s.slice(0,c)+l}
+function ecrire(box,s,encours){const B=blocs(encours?provisoire(s):s);B.forEach((b,k)=>{const o=box.children[k];if(o&&o._s===b.s)return;const n=b.f();n._s=b.s;if(o)o.replaceWith(n);else box.append(n)});while(box.children.length>B.length)box.lastChild.remove()}
+
+/* ---------- assistant : état et mémoire ---------- */
+// Tarifs Anthropic relevés le 22 décembre 2026, en dollars par million de tokens : entrée, écriture du cache, lecture du cache, sortie.
+const MODELES={'claude-opus-5-6':{n:'Claude Opus 5.6',l:'Claude Opus 5.6, le plus précis',p:[4,5,.2,20]},'claude-sonnet-5-6':{n:'Claude Sonnet 5.6',l:'Claude Sonnet 5.6, moitié moins cher',p:[2,2.5,.1,10]}};
+const COUPEE='Réponse coupée : elle a atteint la longueur maximale. Demande la suite si besoin.',STOP='Réponse interrompue.';
+/* compte : true sur claude.ai. use : promesse de la fonction `sample`. msgs : tours affichés {q,ecran,a,etapes,tok,usd,note,err,ok}.
+   fil : messages exacts envoyés à l'API, réflexion comprise. suivante : question tapée avant d'avoir donné la clé. */
+const A={open:false,compte:false,use:null,absent:false,modele:'claude-opus-5-6',cle:'',msgs:[],fil:null,busy:false,ctl:null,suivante:''};
+const mem=(ou,k,v)=>{try{const s=window[ou];if(v===undefined)return s.getItem(k);if(v===null)s.removeItem(k);else s.setItem(k,v)}catch(e){}return null};
+const ready=()=>A.compte?!A.absent:!!A.cle;
+const garder=()=>{mem('localStorage','sextant-ia',JSON.stringify({open:A.open,modele:A.modele}));mem('sessionStorage','sextant-chat',A.msgs.length?JSON.stringify(A.msgs.slice(-40)):null)};
+const contenu=m=>m.ecran+'\n\n'+m.q;
+const filTexte=()=>A.msgs.filter(m=>m.ok).flatMap(m=>[{role:'user',content:contenu(m)},{role:'assistant',content:[{type:'text',text:m.a}]}]);
+
+/* ---------- assistant : connexion avec une clé API (site public) ---------- */
+let kit=null;const sdk=()=>kit||(kit=import('./vendor/anthropic-sdk-1.18.0.js').then(m=>m.default).catch(e=>{kit=null;console.warn(e);throw new Refus('Le module de connexion n’a pas pu se charger. Vérifie ta connexion internet, puis recharge la page.')}));
+// Si un autre modèle a pris le relais en cours de réponse, la réflexion et les demandes d'outils du premier ne sont plus valables.
+const renvoi=c=>{const k=c.map(b=>b.type).lastIndexOf('fallback');return c.filter((b,j)=>j>k||b.type==='text'||b.type==='fallback')};
+function compter(m,f){const its=(f.usage.iterations||[]).filter(x=>/message$/.test(x.type));
+  for(const u of its.length?its:[f.usage]){const n=[u.input_tokens,u.cache_creation_input_tokens,u.cache_read_input_tokens,u.output_tokens].map(x=>x||0),t=MODELES[u.model||f.model];m.tok+=n.reduce((a,b)=>a+b);m.usd=t&&m.usd!=null?m.usd+n.reduce((a,x,k)=>a+x*t.p[k],0)/1e6:null}}
+async function parApi(m,signal){const Kit=await sdk(),client=new Kit({apiKey:A.cle,dangerouslyAllowBrowser:true}),fil=[...(A.fil||=filTexte()),{role:'user',content:contenu(m)}];
+  A.consignes||=consignes(true);const tools=OUTILS.map(t=>({name:t.name,description:t.description,input_schema:schema(t),eager_input_streaming:true})),cache_control={type:'ephemeral'};
+  for(let tour=0,rates=0;;){const dernier=tour===8,avant=m.a;let t='',f,flux;
+    try{flux=client.beta.messages.stream({model:A.modele,max_tokens:16000,output_config:{effort:'medium'},system:[{type:'text',text:A.consignes,cache_control}],tools,tool_choice:{type:dernier?'none':'auto'},cache_control,messages:fil,fallbacks:'default',betas:['server-side-fallback-2026-07-01']},{signal});
+      flux.on('text',d=>{if(signal.aborted)return;t+=d;m.a=(avant?avant+'\n\n':'')+t;m.attente='';bientot(m)});f=await flux.finalMessage()}
+    catch(e){if(flux?.currentMessage)compter(m,flux.currentMessage);                // réponse incomplète : au moins ce qui a été lu est facturé
+      if(e instanceof Kit.APIError||!(e instanceof Kit.AnthropicError)||++rates>2)throw e;m.a=avant;m.attente='Réflexion…';peindre(m);continue}   // appel d'outil illisible : la même requête repart, deux fois au plus
+    rates=0;tour++;compter(m,f);const suite=renvoi(f.content);
+    if(f.stop_reason==='refusal'){m.a='';throw inutile(MOTS.refused)}
+    if(f.stop_reason==='tool_use'&&!dernier){fil.push({role:'assistant',content:suite},{role:'user',content:suite.filter(b=>b.type==='tool_use').map(b=>({type:'tool_result',tool_use_id:b.id,...calculer(m,b.name,b.input)}))});m.attente='Réflexion…';peindre(m);continue}
+    if(!m.a.trim())throw new Refus('Réponse vide. Réessaie, ou reformule la question.');
+    m.ok=true;if(f.stop_reason==='max_tokens'){m.note=COUPEE;A.fil=null}else A.fil=[...fil,{role:'assistant',content:suite}];return}}
+function motApi(K,e){if(e instanceof K.AuthenticationError)return'Anthropic refuse cette clé. Vérifie-la, ou change-la : Réglages, puis « Oublier la clé ».';
+  if(e instanceof K.PaymentRequiredError)return'Paiement refusé ou crédit épuisé : ajoute du crédit sur platform.claude.com, rubrique Billing.';
+  if(e instanceof K.PermissionDeniedError)return'Cette clé n’a pas accès à ce modèle. Choisis l’autre dans les Réglages, ou utilise une autre clé.';
+  if(e instanceof K.NotFoundError)return'Ce modèle n’existe pas pour cette clé. Choisis l’autre dans les Réglages.';
+  if(e instanceof K.ContentTooLargeError)return'La conversation est trop longue. Commence une nouvelle conversation.';
+  if(e instanceof K.RateLimitError)return e.errorCode==='enforced_spend_limit_reached'?'Le plafond de dépenses mensuel de ton compte API est atteint. Il se modifie sur platform.claude.com.':'Trop de requêtes en peu de temps. Attends une minute, puis réessaie.';
+  if(e instanceof K.BadRequestError)return'Anthropic a refusé la requête : '+(e.apiMessage||'aucun détail.');
+  if(e.type==='overloaded_error'||e.status>=500)return'Le service d’Anthropic est surchargé ou indisponible. Réessaie dans un instant.';
+  if(e instanceof K.APIConnectionError)return'Connexion à Anthropic impossible ou coupée. Vérifie ta connexion internet et les bloqueurs du navigateur, puis réessaie.';
+  return e instanceof K.APIError?'Anthropic a signalé une erreur. Réessaie dans un instant.':'Claude a envoyé trois fois une demande de calcul illisible. Réessaie, ou reformule la question.'}
+
+/* ---------- assistant : connexion avec le compte du lecteur (claude.ai) ---------- */
+async function parCompte(m,signal){const sample=await A.use;if(!sample){A.absent=true;throw new Refus('L’assistant n’est pas disponible ici.')}
+  if(!A.limites){const l=await sample.limits().catch(()=>({}));A.limites={octets:l.maxPromptBytes||262144,outils:!!l.tools&&!(l.tools.maxCount<OUTILS.length)}}
+  const taille=T=>new TextEncoder().encode(T.map(t=>t.content).join('')).length,T=[{role:'user',content:consignes(A.limites.outils)},...A.msgs.filter(x=>x.ok).flatMap(x=>[{role:'user',content:contenu(x)},{role:'assistant',content:x.a}]),{role:'user',content:contenu(m)}];
+  while(T.length>2&&taille(T)>A.limites.octets*.95)T.splice(1,2);                  // trop long : les plus vieux échanges sortent, jamais les consignes
+  const tools=OUTILS.map(t=>({name:t.name,description:t.description,inputSchema:schema(t),execute:x=>{m.attente='Réflexion…';const r=calculer(m,t.name,x);if(r.is_error)throw new Error(r.content);return r.content}}));
+  const r=await sample(T,{signal,cache:false,onText:({text})=>{if(signal.aborted)return;m.a=text;m.attente='';bientot(m)},...(A.limites.outils?{tools}:{})});
+  m.a=r.text;if(!m.a.trim())throw{code:'empty_completion'};m.ok=true;if(r.truncated)m.note=COUPEE}
+const MOTS={not_granted:'Tu n’as pas autorisé cette page à utiliser Claude. Pour changer d’avis, recharge la page, puis accepte la demande.',rate_limited:'Trop de questions en peu de temps : la limite est atteinte. Attends un peu, puis réessaie.',session_expired:'Ta session claude.ai a expiré. Reconnecte-toi, puis recharge la page.',refused:'Claude a refusé de répondre à cette question. Reformule-la ou pose-en une autre.',empty_completion:'Réponse vide. Réessaie, ou reformule la question.',prompt_too_large:'La conversation est trop longue. Commence une nouvelle conversation.',tools_unavailable:'Les calculs ne sont pas disponibles ici. Réessaie : l’assistant répondra sans eux.'};
+const FERME=['not_granted','refused','prompt_too_large'],ABSENT=['sampling_disabled','not_declared','capability_disabled','capability_removed'];
+function motCompte(e){if(ABSENT.includes(e.code))A.absent=true;if(e.code==='tools_unavailable'&&A.limites)A.limites.outils=false;if(e.code==='rate_limited'&&e.reason==='usage_limit')return'Tu as atteint la limite d’utilisation de ton compte Claude. Elle se réinitialise plus tard.';return MOTS[e.code]||'Claude n’a pas pu répondre. Réessaie dans un instant.'}
+
+/* ---------- assistant : une question, de l'envoi à la fin ---------- */
+function ask(q){q=q.trim();if(!q)return;openIA();if(A.busy){msg('L’assistant répond déjà : attends la fin, ou arrête-le.',true);return}if(ready())poser(q);else{A.suivante=q;fildepage()}}
+async function poser(q){const m={q,ecran:ecran(),a:'',etapes:[],tok:0,usd:0,note:'',err:'',ok:false,attente:'Réflexion…'},ctl=new AbortController();
+  A.msgs.push(m);A.busy=true;A.ctl=ctl;occupe();garder();fildepage();
+  try{await(A.compte?parCompte:parApi)(m,ctl.signal)}
+  catch(e){const Kit=kit&&await kit.catch(()=>null);
+    if(ctl.signal.aborted||e?.code==='cancelled'){m.note=STOP;m.ok=!!m.a.trim();A.fil=null}
+    else{if(e?.code==='refused')m.a='';m.ferme=!!e?.ferme||FERME.includes(e?.code);m.err=e instanceof Refus?e.message:Kit&&e instanceof Kit.AnthropicError?motApi(Kit,e):A.compte?motCompte(e||{}):(console.error(e),'Erreur inattendue de la page. Recharge-la, puis réessaie.')}}
+  m.attente='';if(A.ctl===ctl){A.busy=false;A.ctl=null;occupe();garder();peindre(m);$('#iav').textContent=m.err?'':m.note||'Réponse complète.';if(A.absent)fildepage()}}
+const arreter=()=>A.ctl?.abort();
+function reessayer(){const m=A.msgs.pop();poser(m.q)}
+function vider(){A.ctl?.abort();A.ctl=null;A.busy=false;A.msgs=[];A.fil=null;occupe();garder();fildepage()}
+
+/* ---------- assistant : panneau ---------- */
+const VUE=new WeakMap();let image=0;
+const bientot=m=>{image||=requestAnimationFrame(()=>{image=0;peindre(m)})};
+function peindre(m){const e=VUE.get(m);if(!e)return;const l=$('#ial'),colle=l.scrollHeight-l.scrollTop-l.clientHeight<90,fini=!(A.busy&&m===A.msgs.at(-1)),[st,tx,bas]=e.children;
+  e.setAttribute('aria-busy',!fini);
+  while(st.children.length<m.etapes.length){const s=m.etapes[st.children.length],li=el('li','ia-step',s.t);if(s.c&&estCmd(s.c))li.append(btn('cmdb',s.c,()=>lancer(s.c)));st.append(li)}st.hidden=!m.etapes.length;
+  ecrire(tx,m.a,!fini);tx.hidden=!m.a;bas.replaceChildren();
+  if(!fini){if(m.attente)bas.append(el('p','ia-wait',m.attente))}
+  else{if(m.note)bas.append(el('p','note',m.note));if(m.err){const p=el('p','ia-err',m.err);p.setAttribute('role','alert');bas.append(p)}
+    const f=el('div','ia-ft');if(m.err&&!m.ferme&&m===A.msgs.at(-1))f.append(btn('','Réessayer',reessayer));if(m.a){const c=btn('','Copier',()=>navigator.clipboard.writeText(m.a).then(()=>{c.textContent='Copié';setTimeout(()=>c.textContent='Copier',1500)},()=>{c.textContent='Copie refusée par le navigateur'}));f.append(c)}
+    if(m.tok)f.append(el('span','ia-cost',`${fN(m.tok,0)} tokens${m.usd!=null?` · ${m.err||m.note===STOP?'au moins':'environ'} ${fN(m.usd,3)} $`:''}`));if(f.children.length)bas.append(f)}
+  if(colle)defiler()}
+// Suit la réponse qui s'écrit, sans faire sortir la question par le haut : une longue réponse se lit depuis son début.
+function defiler(){const l=$('#ial'),u=$$('.ia-user',l).at(-1);if(!u)return;const fin=l.scrollHeight-l.clientHeight,haut=u.offsetTop-l.offsetTop-12;l.scrollTop=l.scrollTop>haut+4?fin:Math.min(fin,haut)}
+function fildepage(){const l=$('#ial');l.replaceChildren();$('#iaf').hidden=!ready();$('#ias').hidden=A.compte||!A.cle;$('#ian').hidden=!A.msgs.length;if(!ready()||A.compte)reglages(false);
+  $('#iac').textContent=A.compte?'Claude, avec ton compte claude.ai':MODELES[A.modele].n;
+  if(!ready()){l.append(A.compte?el('p','note','L’assistant n’est pas disponible ici : il faut ouvrir cette page sur claude.ai, avec un compte qui a accès à Claude.'):formulaire());return}
+  if(!A.msgs.length){const h=el('div','ia-hello'),s=el('div','ia-sug');h.append(el('p','','Pose une question sur les marchés du terminal. Claude lit les données, lance les calculs et ouvre les écrans.'+(A.compte?' Les réponses utilisent ton compte Claude.':'')),s);for(const q of idees())s.append(btn('',q,()=>ask(q)));l.append(h);return}
+  for(const m of A.msgs){const e=el('div','ia-bot');e.append(el('ul','ia-steps'),el('div','ia-txt'),el('div'));VUE.set(m,e);l.append(el('div','ia-user',m.q),e);peindre(m)}
+  defiler()}
+function formulaire(){const s=el('section','ia-k');s.innerHTML=`<p>Pose des questions sur les marchés du terminal : Claude, l’IA d’Anthropic, lit les données, lance les calculs et ouvre les écrans.</p>
+  <p>Sur ce site, il faut ta propre clé API Anthropic. Elle est payante, à l’usage, et indépendante d’un abonnement claude.ai :</p>
+  <ol><li>Crée une clé sur <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer">platform.claude.com</a>.</li><li>Ajoute du crédit au compte (5 $ minimum).</li><li>Colle la clé ici.</li></ol>
+  <form novalidate><label for="iakey">Clé API Anthropic</label><input id="iakey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"><p class="ia-err" role="alert" hidden></p>
+  <label class="ck"><input type="checkbox" id="iamem">Mémoriser sur cet appareil</label><button class="ia-go">Connecter</button></form>
+  <p class="note">La clé reste dans ce navigateur et ne part que vers api.anthropic.com. Sans « Mémoriser », elle disparaît à la fermeture de l’onglet. Ne la mémorise pas sur un appareil partagé.</p>`;
+  if(A.suivante)s.append(el('p','note',`Ta question « ${A.suivante} » partira dès que la clé est enregistrée.`));
+  $('form',s).onsubmit=e=>{e.preventDefault();const c=$('#iakey',s).value.trim(),err=$('.ia-err',s);if(!/^sk-ant-[\w-]{12,}$/.test(c)){err.textContent='Ce n’est pas une clé API Anthropic : elle commence par sk-ant- et ne contient pas d’espace.';err.hidden=false;$('#iakey',s).focus();return}
+    A.cle=c;const garde=$('#iamem',s).checked;mem('localStorage','sextant-key',garde?c:null);mem('sessionStorage','sextant-key',garde?null:c);fildepage();const q=A.suivante;A.suivante='';if(q)poser(q);else viser()};return s}
+function reglages(v){const g=$('#iag'),o=v??g.hidden;g.hidden=!o;$('#ias').setAttribute('aria-expanded',o);if(!o)return;$('#iam').value=A.modele;const p=MODELES[A.modele].p;
+  $('#iap').textContent=`Tarif Anthropic : ${fv(p[0])} $ par million de tokens lus, ${fv(p[3])} $ par million écrits. Le coût s’affiche sous chaque réponse.`;$('#iaw').textContent=mem('localStorage','sextant-key')?'Mémorisée sur cet appareil.':'Gardée jusqu’à la fermeture de l’onglet.'}
+function openIA(){const p=$('#ia');if(p.hidden){p.hidden=false;$('.main').classList.add('ia-on');$('#iab').setAttribute('aria-expanded','true');A.open=true;garder();fildepage()}viser()}
+const viser=()=>{if(innerWidth>=900&&ready())$('#iaq').focus({preventScroll:true})};   // pas sur téléphone : le clavier cacherait les questions proposées
+function fermerIA(){$('#ia').hidden=true;$('.main').classList.remove('ia-on');$('#iab').setAttribute('aria-expanded','false');A.open=false;garder()}
+function occupe(){const b=$('#iago');b.textContent=A.busy?'Arrêter':'Envoyer';b.classList.toggle('on',A.busy)}
+function startIA(direct){let o={};try{o=JSON.parse(mem('localStorage','sextant-ia'))||{};A.msgs=JSON.parse(mem('sessionStorage','sextant-chat'))||[]}catch(e){}
+  for(const m of A.msgs)if(!m.ok&&!m.err&&!m.note)m.note=STOP;                    // page fermée pendant la réponse
+  if(MODELES[o.modele])A.modele=o.modele;A.compte=typeof window.claude?.use==='function';
+  if(A.compte){A.use=Promise.resolve(window.claude.use('sample')).catch(()=>null);A.use.then(s=>{if(!s){A.absent=true;if(A.open)fildepage()}})}else A.cle=mem('sessionStorage','sextant-key')||mem('localStorage','sextant-key')||'';
+  const q=$('#iaq'),taille=()=>{q.style.height='auto';q.style.height=Math.min(168,q.scrollHeight+2)+'px'},envoyer=()=>{if(A.busy||!q.value.trim())return;const v=q.value;q.value='';taille();ask(v)};
+  $('#iab').onclick=()=>{if($('#ia').hidden)openIA();else fermerIA()};$('#iax').onclick=()=>{fermerIA();$('#iab').focus()};$('#ian').onclick=()=>{vider();viser()};$('#ias').onclick=()=>reglages();
+  $('#iago').onclick=e=>{if(!A.busy)envoyer();else if(e.detail<2)arreter()};       // le second clic d'un double-clic n'arrête pas la réponse
+  q.oninput=taille;q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();envoyer()}};
+  $('#ia').onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();fermerIA();$('#iab').focus()}};
+  $('#iam').append(...Object.entries(MODELES).map(([id,x])=>new Option(x.l,id)));$('#iam').onchange=e=>{A.modele=e.target.value;garder();reglages(true);$('#iac').textContent=MODELES[A.modele].n};
+  $('#iak').onclick=()=>{A.cle='';A.fil=null;mem('localStorage','sextant-key',null);mem('sessionStorage','sextant-key',null);arreter();reglages(false);fildepage()};
+  const vv=window.visualViewport;vv?.addEventListener('resize',()=>{const p=$('#ia').style,cl=innerWidth<900&&vv.height<innerHeight-80;p.height=cl?vv.height+'px':'';p.bottom=cl?'auto':''});   // le clavier du téléphone ne recouvre pas la question
+  $('#iab').disabled=false;if(o.open||direct)openIA()}
 
 {const restoreOk=()=>{if(!I(S.cur))S.cur='SPX';S.comp=(Array.isArray(S.comp)?S.comp:[]).filter(x=>I(x));if(!S.slot||typeof S.slot!=='object')S.slot={};if(!RANGES.includes(S.range))S.range='1A';if(!['3M','1A','3A','5A'].includes(S.corrWin))S.corrWin='1A';if(!VIEWS[S.view])S.view='ap';if(!Array.isArray(S.hist))S.hist=[];S.gr=Object.assign({type:'auto',mm20:true,mm50:true,mm200:false,bb:false,rsi:true,vol:true},S.gr||{})};
   $('#tabs').innerHTML=TABS.map(([v,l,c])=>`<button data-view="${v}">${esc(l)}<small>${c}</small></button>`).join('');
@@ -533,23 +939,25 @@ function run(line){const toks=line.trim().split(/\s+/).filter(Boolean);if(!toks.
   const inp=$('#cmd'),sug=$('#sug');let items=[],sel=-1;
   const hideSug=()=>{sug.hidden=true;items=[];sel=-1;inp.setAttribute('aria-expanded','false')};
   const paint=()=>{if(!items.length){hideSug();return}sug.innerHTML=items.map((it,k)=>`<button type="button" role="option" data-i="${k}" class="${k===sel?'on':''}" aria-selected="${k===sel}"><b>${esc(it.v)}</b><span>${esc(it.l)}</span></button>`).join('');sug.hidden=false;inp.setAttribute('aria-expanded','true')};
-  const suggest=()=>{const m=inp.value.match(/(\S+)$/),k=m?key(m[1]):'';if(!k||!S.ins.length){hideSug();return}const out=[],seen=new Set();
+  const look=()=>inp.classList.toggle('ask',ASK.test(inp.value)&&/\s/.test(inp.value.trimStart()));
+  const suggest=()=>{const m=inp.value.match(/(\S+)$/),k=m?key(m[1]):'';if(!k||!S.ins.length||inp.classList.contains('ask')){hideSug();return}const out=[],seen=new Set();
+    if(m.index===0&&['IA','ASSISTANT'].some(w=>w.startsWith(k)))out.push({v:'IA',l:'Assistant : pose ta question en français'});
     for(const[w,f]of Object.entries(FN))if(w.startsWith(k)&&!seen.has(f)){seen.add(f);const t=TABS.find(x=>x[0]===f);out.push({v:t[2],l:t[1]})}
     for(const i of S.ins)if(key(i.id).startsWith(k)||key(i.name).includes(k)||Object.entries(ALIAS).some(([a,id])=>id===i.id&&a.startsWith(k)))out.push({v:i.id,l:i.name+' · '+i.group});
     items=out.slice(0,8);sel=-1;paint()};
-  const pick=it=>{if(!it)return;inp.value=inp.value.replace(/(\S*)$/,it.v)+' '};
-  inp.addEventListener('input',()=>{S.hi=-1;suggest()});
+  const pick=it=>{if(!it)return;inp.value=inp.value.replace(/(\S*)$/,it.v)+' ';look()};
+  inp.addEventListener('input',()=>{S.hi=-1;look();suggest()});
   inp.addEventListener('keydown',e=>{
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){const up=e.key==='ArrowUp';e.preventDefault();
       if(!sug.hidden&&items.length){sel=(sel+(up?-1:1)+items.length)%items.length;paint();return}
       if(!S.hist.length)return;if(up)S.hi=S.hi<0?S.hist.length-1:Math.max(0,S.hi-1);else if(S.hi>=0)S.hi++;
-      if(S.hi>=S.hist.length||S.hi<0){S.hi=-1;inp.value=''}else inp.value=S.hist[S.hi];return}
+      if(S.hi>=S.hist.length||S.hi<0){S.hi=-1;inp.value=''}else inp.value=S.hist[S.hi];look();return}
     if(e.key==='Tab'&&!sug.hidden&&items.length){e.preventDefault();pick(items[Math.max(0,sel)]);hideSug();return}
-    if(e.key==='Enter'){e.preventDefault();if(!sug.hidden&&sel>=0)pick(items[sel]);const val=inp.value;inp.value='';hideSug();if(S.ins.length)run(val);return}
-    if(e.key==='Escape'){if(!sug.hidden)hideSug();else{inp.value='';inp.blur()}}});
-  sug.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();pick(items[+b.dataset.i]);const val=inp.value;inp.value='';hideSug();run(val)});
+    if(e.key==='Enter'){e.preventDefault();if(!sug.hidden&&sel>=0)pick(items[sel]);const val=inp.value;inp.value='';look();hideSug();if(S.ins.length)run(val);return}
+    if(e.key==='Escape'){if(!sug.hidden)hideSug();else{inp.value='';look();inp.blur()}}});
+  sug.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();pick(items[+b.dataset.i]);const val=inp.value;inp.value='';look();hideSug();run(val)});
   inp.addEventListener('blur',()=>setTimeout(hideSug,150));
-  document.addEventListener('keydown',e=>{const t=e.target;if(e.metaKey||e.ctrlKey||e.altKey||t===inp)return;if(t.closest&&t.closest('input,textarea,select'))return;if(e.key==='/'){e.preventDefault();inp.focus();return}if(e.key.length===1&&/[A-Za-z0-9?]/.test(e.key))inp.focus()});
+  document.addEventListener('keydown',e=>{const t=e.target;if(e.metaKey||e.ctrlKey||e.altKey||t===inp)return;if(t.closest&&t.closest('input,textarea,select'))return;if(e.key==='/'){e.preventDefault();inp.focus();return}if(e.key.length===1&&/[A-Za-z0-9?]/.test(e.key))(t.closest&&t.closest('#ia')&&!$('#iaf').hidden?$('#iaq'):inp).focus()});
   $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&S.ins.length)go(b.dataset.view)});
   $('#list').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;const id=b.dataset.id;
     if(S.view==='comp'){if(S.comp.includes(id))msg(id+' est déjà dans la comparaison.');else if(addComp(id)){msg(id+' ajouté à la comparaison.');render()}else msg('5 actifs au maximum : retire-en un d’abord.',true);return}
@@ -567,9 +975,9 @@ function run(line){const toks=line.trim().split(/\s+/).filter(Boolean);if(!toks.
     if(n==='r')o.rAuto=false;if(n==='days'&&o.rAuto){const rd=rDef(I(o.id),Math.round(x));o.r=+rd.r.toFixed(3);o.rsrc=rd.src;$('#o-r',V).value=fv(o.r);$('#rsrc',V).textContent=rd.src}updOpt(V)});
   addEventListener('hashchange',()=>{if(location.hash.slice(1)===S.lh||!S.ins.length)return;if(fromHash())render(true)});
   let got=0;const prog=$('#prog'),add=n=>{got+=n;if(prog)prog.textContent=fN(got/1048576,1)+' Mo reçus'};
-  Promise.all([load('markets.json',add),load('fred.json',add)]).then(([M,F])=>{build(M,F);restoreOk();fromHash();
+  Promise.all([load('markets.json',add),load('fred.json',add)]).then(([M,F])=>{const direct=location.hash==='#assistant';build(M,F);restoreOk();fromHash();
     $('#asof').innerHTML=`Clôtures du ${esc(fD(S.asof))}<br>données figées, sans temps réel`;$('#src').textContent=`Sources : Yahoo Finance (cours) · FRED (taux et macro) · clôtures du ${fD(S.asof)}`;
-    renderList();render(true)}).catch(err=>{$('#view').innerHTML=`<p class="load">Impossible de charger les données : ${esc(err.message)}</p>`})}
+    renderList();render(true);startIA(direct)}).catch(err=>{$('#view').innerHTML=`<p class="load">Impossible de charger les données : ${esc(err.message)}</p>`})}
 }
 </script>
 </body>

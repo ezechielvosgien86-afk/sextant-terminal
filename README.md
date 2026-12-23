@@ -1,6 +1,6 @@
 # Sextant · terminal de marchés
 
-Un terminal de marchés en une seule page, piloté au clavier : 40 actifs, courbe des taux US, tableau de bord macro, corrélations et pricer d'options Black-Scholes. Tout tient dans un fichier HTML sans aucune dépendance, avec des graphiques SVG dessinés à la main, et les données sont réelles (Yahoo Finance et FRED).
+Un terminal de marchés en une seule page, piloté au clavier : 40 actifs, courbe des taux US, tableau de bord macro, corrélations, pricer d'options Black-Scholes et assistant IA. L'interface tient dans un fichier HTML, avec des graphiques SVG dessinés à la main, et les données sont réelles (Yahoo Finance et FRED). La seule bibliothèque est le SDK d'Anthropic, chargé quand on pose une question à l'assistant.
 
 **[Ouvrir le terminal en ligne](https://ezechielvosgien86-afk.github.io/sextant-terminal/)**
 
@@ -30,6 +30,7 @@ Tape une commande puis Entrée. Majuscules et accents sont facultatifs, et les n
 | `CORR 3A` | Matrice de corrélations de 12 actifs ; un clic sur une case affiche la corrélation glissante sur 63 séances |
 | `OPT TSLA` | Pricer Black-Scholes-Merton : call et put, grecques, parité call-put, volatilité implicite |
 | `PERF` | Performances des 40 actifs, triables |
+| `IA compare le risque de Nvidia et d'Apple` | Pose la question à l'[assistant](#assistant) |
 | `AIDE` | Aide et liste des actifs |
 
 - Périodes : `1M 3M 6M YTD 1A 3A 5A`, à ajouter à une commande (`NVDA 3A`).
@@ -37,6 +38,48 @@ Tape une commande puis Entrée. Majuscules et accents sont facultatifs, et les n
 - Chaque vue a son adresse (`#spx`, `#gr-nvda`, `#opt-aapl`, `#courbe`) : on peut la partager, et le bouton Retour du navigateur fonctionne.
 
 ![Graphique en bougies de Nvidia avec moyennes mobiles, volume et RSI](captures/graphe.png)
+
+## Assistant
+
+Le bouton **Assistant**, ou la commande `IA` suivie d'une question, ouvre une conversation avec Claude, l'IA d'Anthropic.
+
+![Assistant ouvert à côté de la fiche de Nvidia](captures/assistant.png)
+
+Claude reçoit le relevé du terminal (cours, performances, volatilités, courbe des taux, macro) et le nom de l'écran affiché. Pour le reste, il demande un calcul à la page, qui l'exécute avec les mêmes fonctions que les écrans :
+
+| Calcul | Exemple de question |
+|---|---|
+| Analyse d'un actif sur une période | « Quel a été le pire drawdown de Nvidia depuis 3 ans ? » |
+| Comparaison, corrélations, portefeuille | « Que donnerait 60 % de S&P 500 et 40 % d'or sur 3 ans ? » |
+| Historique d'un cours, d'un taux ou d'un indicateur | « Comment le chômage américain a-t-il évolué ? » |
+| Courbe des taux à une date | « La courbe était-elle inversée fin juin 2023 ? » |
+| Option européenne | « Combien vaut un call à 3 mois sur Tesla, strike 400 ? » |
+| Ouverture d'un écran | « Montre-moi la comparaison. » |
+
+### Clé API
+
+Il faut une clé API Anthropic personnelle, payante à l'usage et indépendante d'un abonnement claude.ai :
+
+1. Crée une clé sur [platform.claude.com](https://platform.claude.com/keys/api-keys) et ajoute du crédit au compte (5 $ au minimum).
+2. Ouvre l'assistant, colle la clé, puis clique sur **Connecter**.
+
+La clé reste dans le navigateur : jusqu'à la fermeture de l'onglet, ou plus longtemps avec « Mémoriser sur cet appareil ». La page ne l'envoie qu'à `api.anthropic.com`, et une règle de sécurité (CSP) bloque les requêtes vers les autres sites, polices d'écriture exceptées. N'écris jamais une clé dans ce dépôt : il est public.
+
+### Coût
+
+| Modèle | Million de tokens lus | Million de tokens écrits |
+|---|---|---|
+| Claude Opus 5.6, par défaut | 4 $ | 20 $ |
+| Claude Sonnet 5.6 | 2 $ | 10 $ |
+
+Tarifs relevés le 22 décembre 2026 sur la [page officielle](https://platform.claude.com/docs/en/about-claude/pricing). Ordre de grandeur avec Claude Opus 5.6 : **2 à 7 centimes de dollar par question**. C'est une estimation, pas une mesure. Elle suppose 4 000 à 6 000 tokens pour les consignes, le relevé et la description des calculs, un ou deux calculs par question, et 700 à 2 000 tokens écrits, réflexion comprise. Le coût calculé sur les tokens réellement consommés s'affiche sous chaque réponse.
+
+### À savoir
+
+- L'assistant ne connaît que les données du terminal : ni temps réel, ni actualités, ni comptes d'entreprises, ni accès à internet.
+- Il peut se tromper. Vérifie sur les écrans les chiffres qui comptent.
+- Les questions, la conversation et le relevé partent chez Anthropic. Claude Opus 5.6 n'est proposé qu'avec une conservation des données de 30 jours.
+- Si le modèle choisi refuse une question par précaution, l'API peut la confier à un autre modèle Claude.
 
 ## Données
 
@@ -84,11 +127,25 @@ La liste des actifs est dans `UNIVERSE`, en tête du script.
 ## Structure
 
 ```
-index.html       la page : interface, calculs, graphiques
+index.html       la page : interface, calculs, graphiques, assistant
 markets.json     cours quotidiens (Yahoo Finance)
 fred.json        taux et macro (FRED)
 fetch_data.py    téléchargement et mise en forme des données
+vendor/          SDK d'Anthropic, en un seul fichier, et ses licences
+tests/           tests de l'assistant
 captures/        images de ce README
+```
+
+## Tests
+
+Les tests ouvrent la page dans un vrai navigateur et remplacent Anthropic par un serveur local : aucune clé n'est nécessaire et rien n'est facturé. Ils ont été lancés avec Node.js 22 et demandent la commande `openssl`.
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+```
+
+```bash
+node --test
 ```
 
 ## Sources
